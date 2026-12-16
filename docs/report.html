@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hajj Fleet Pulse — report</title>
+<style>
+  @page { size: A4; margin: 15mm 16mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #1b1b1b; }
+  h1 { font-size: 17pt; margin: 0 0 2px; }
+  h2 { font-size: 12pt; margin: 13px 0 4px; border-bottom: 1.5px solid #2c5d8f; padding-bottom: 1px; color: #1f4a75; }
+  h3 { font-size: 10pt; margin: 8px 0 2px; }
+  p { margin: 3px 0 5px; }
+  ul { margin: 2px 0 5px; padding-left: 18px; } li { margin: 1px 0; }
+  table { border-collapse: collapse; margin: 4px 0 6px; font-size: 8.6pt; }
+  th, td { border: 1px solid #b9c4cf; padding: 2px 5px; text-align: left; vertical-align: top; }
+  th { background: #e9eff5; }
+  td.n, th.n { text-align: right; }
+  tr.hl td { background: #f3f7fb; font-weight: 600; }
+  code { font-family: Consolas, monospace; font-size: 8.6pt; background: #f2f2f2; padding: 0 2px; }
+  .sub { color: #555; margin-bottom: 8px; }
+  .note { color: #444; font-size: 8.8pt; }
+  .fig { text-align: center; margin: 2px 0; break-inside: avoid; }
+  h2 { break-after: avoid; } tr { break-inside: avoid; }
+  .arch { width: 60%; margin: 2px auto; }
+  .mermaid svg { max-width: 100% !important; }
+</style>
+</head>
+<body>
+
+<h1>Hajj Fleet Pulse — bus tracking data platform</h1>
+<div class="sub">CEN2901 Data Engineering · Team project report · Team: <b>Mahmoud Jad, Mohammed Dakhilallah Alosaimi, Basil Mohammed Ahmed Alzahrani, Osama Abdulhalim Abdulrazzaq Salaghor, Bader Mohammed Almahdawi</b> · December 2026</div>
+
+<p>The operations room asks one question: <b>are the buses following their approved plans?</b> We built a pipeline
+that captures the simulator's GPS stream, cleans it, turns it into MobilityDB trajectories and zone visits, and answers
+two analytics questions: how fast the buses of each plan drive (and why the slowest are slow), and what indexes change
+for typical queries. All numbers come from one verified run of the <b>whole fleet</b> (3 companies, 57 plans, 2,090 buses) on
+the local simulator with the course fault profile, captured from the first record to the end of the feed by the ingester
+running unattended. The output of every SQL file of that run is in <code>docs/results/</code>.</p>
+
+<h2>1. Architecture</h2>
+<div class="fig arch"><pre class="mermaid">
+flowchart TB
+  SIM["Simulator<br/>/ws/positions · /status · /buses"] -->|frames every 250 ms| ING["Python ingester<br/>1 s micro-batches, COPY"]
+  CSV["plans.csv · buses.csv"] --> LR["load_reference.py"]
+  SIM -->|GET /buses| LR
+  ING --> RAW["raw<br/>position · load_audit · sim_status"]
+  LR --> STG["raw staging"] -->|10_ref.sql| REF["ref (3NF)<br/>plans, buses, zones"]
+  RAW -->|20_silver.sql| SIL["silver.position<br/>run_no, sim_ts"]
+  RAW -->|20_silver.sql| DQ["dq.rejected_position<br/>dq.summary"]
+  SIL -->|30_trajectories.sql| MOB["mob.bus_run<br/>tgeompoint, EPSG:32637"]
+  REF --> MOB
+  MOB -->|31_zone_events.sql| ZV["mob.zone_visit"]
+  MOB --> DW["dw views<br/>bus/plan speed, time budget"]
+  ZV --> DW
+</pre></div>
+<p><b>Streaming and batch.</b> Ingestion is streaming: the ingester keeps a WebSocket open and writes every second.
+Everything after <code>raw</code> is batch: each transform is one SQL file that rebuilds its layer from the layer
+below, so it can be re-run at any time (also while the ingester is writing). <code>raw</code> keeps every record as
+received, so a better cleaning rule can always be re-applied to the full history. All Python and <code>psql</code> steps
+run in a Docker container (<code>run_pipeline.sh</code> runs them in order), so the project needs only Docker.</p>
+
+<h2>2. Ingestion (Milestone 1)</h2>
+<p><code>ingest/ingester.py</code> is one loop in one thread with one database connection, which keeps it easy to reason
+about. Each frame's <code>positions</code> map is flattened into rows; the original record is kept in
+<code>payload jsonb</code>, and values that are not numbers or do not fit their column are stored as NULL (validation
+happens in SQL, never in the ingester, so no record is dropped). A record that <code>jsonb</code> cannot hold (e.g. a NUL
+character) is kept as text, so one bad record cannot block the batches after it. Rows wait in memory and are written with <code>COPY</code> every second (or at once at
+2,000 rows), together with one <code>raw.load_audit</code> row (batch time, rows, first and last <code>st</code>) in the same
+transaction. <code>/status</code> is polled every minute into <code>raw.sim_status</code>. A lost connection (or 30 s
+without a frame) is retried with exponential backoff 1, 2, 4 … 60 s and logged; if the database is down, the rows stay
+in memory and the write is retried every second. The ingester stops by itself when <code>/status</code> reports the run
+finished and no record has arrived for 330 s (late records can be held back up to 300 s).</p>
+<table>
+<tr><th>Measure (from <code>m1_ingestion_report.sql</code>)</th><th>Result</th></tr>
+<tr><td>Records received and written to <code>raw.position</code></td><td><b>153,940</b> = the simulator's <code>reportsSent</code> (153,940)</td></tr>
+<tr><td>Micro-batches (<code>raw.load_audit</code>)</td><td>1,028 batches, one every 1.18 s, 150 rows on average (max 522); their rows add up to 153,940; 0 rows without a batch</td></tr>
+<tr><td>Records per minute vs <code>activeBuses / 5</code> per second</td><td>at the peak (1,924 active buses, expected 23,088/min): 22,817 per minute, ratio 0.99; 0.90–1.03 in the four busiest minutes. Every minute with more than 600 records is within 2.4 % of the simulator's own <code>reportsLastMinute</code>. The ratio moves away from 1 while the fleet grows or shrinks fast, because <code>activeBuses</code> is one snapshot per minute</td></tr>
+<tr><td>Unattended run</td><td>first batch 17:23:11, last record 17:43:25, <code>/status</code> said <i>finished</i> at 18:05 (UTC); no disconnect and no error; the ingester then stopped by itself and the pipeline went on (exit code 0)</td></tr>
+<tr><td>Resilience test (separate simulator and test database, <code>docs/results/ingester_resilience_test.txt</code>)</td><td>database paused 20 s and stopped 20 s: rows kept in memory, written afterwards, nothing lost. Simulator frozen 45 s: disconnect detected after 30 s, reconnected 1 s after it came back. 1,626 records received = 1,626 written; the 42 records the simulator sent while we were disconnected were lost (a WebSocket feed has no replay)</td></tr>
+</table>
+
+<h2>3. Schema decisions (Milestone 2.1)</h2>
+<div class="fig"><pre class="mermaid">
+erDiagram
+    company ||--o{ office : has
+    company ||--o{ bus : operates
+    office ||--o{ plan : files
+    plan_type ||--o{ plan : types
+    transport_type ||--o{ plan : "trip pattern"
+    plan ||--o{ plan_zone : visits
+    zone ||--o{ plan_zone : "role in"
+    carrier ||--o{ bus : owns
+    bus ||--o| bus_plan : "assigned by"
+    plan ||--o{ bus_plan : uses
+    company { smallint company_id PK
+              text company_name UK }
+    office { smallint office_id PK
+             smallint company_id FK
+             text office_number }
+    carrier { smallint carrier_id PK
+              text carrier_code UK
+              text carrier_name UK }
+    plan_type { smallint plan_type_id PK
+                text plan_type_name UK }
+    transport_type { smallint transport_type_id PK
+                     text transport_type_name UK }
+    plan { uuid plan_id PK
+           smallint office_id FK
+           smallint plan_type_id FK
+           smallint transport_type_id FK
+           text phase
+           int number_of_buses
+           geometry approved_path }
+    plan_zone { uuid plan_id PK,FK
+                text role PK
+                int zone_id FK }
+    zone { int zone_id PK
+           text zone_kind
+           geometry area
+           geometry key_point
+           geometry geom_utm }
+    bus { bigint b_id PK
+          text plate UK
+          smallint carrier_id FK
+          smallint company_id FK }
+    bus_plan { bigint b_id PK,FK
+               uuid plan_id FK
+               smallint bus_index }
+</pre></div>
+<p class="note">Reference model (schema <code>ref</code>, key columns; all columns in <code>docs/er_diagram.md</code>).</p>
+<ul>
+  <li><b>3NF.</b> Every non-key column depends only on its table's key. The plan stores its office, not its company,
+  because the company follows from the office (an office number alone is not unique: two companies have office 132,
+  hence the key <code>(company_id, office_number)</code>). A carrier's name is stored once in <code>carrier</code>.</li>
+  <li><b>Shared zones.</b> Parking areas, pickup points, gates and drop-off areas are used by many plans. They are stored
+  once in <code>zone</code> (36 zones for 284 plan–zone links); <code>plan_zone</code> says which zone plays which role in a plan.</li>
+  <li><b>Geometry.</b> Kept in WGS84 as delivered and transformed <i>once</i> into stored, generated EPSG:32637 columns
+  (<code>key_point_utm</code>, <code>geom_utm</code>) with a GiST index, so every distance is in meters and no query
+  transforms large polygons again.</li>
+  <li><b>Constraints.</b> Primary and foreign keys everywhere; <code>NOT NULL</code> on required fields; <code>UNIQUE</code>
+  on natural keys (plate, names, <code>(plan_id, bus_index)</code>); <code>CHECK</code> on value ranges, zone kinds and
+  roles. <code>bus_plan</code> has <code>b_id</code> as its key: one plan per bus. In <code>silver.position</code>,
+  <code>UNIQUE (b_id, run_no, sim_ts)</code> guarantees the strictly increasing timestamps that trajectories need.</li>
+  <li><b>Two companies per bus.</b> For 61 of the 2,090 buses the company in <code>buses.csv</code> differs from the company
+  that owns the bus's plan. Both are kept: <code>bus.company_id</code> is the service company from the CSV, and the plan's
+  company follows from <code>bus_plan → plan → office</code>. Our analysis groups by the plan.</li>
+</ul>
+
+<h2>4. Data quality (Milestone 2.2–2.4)</h2>
+<p><code>sql/transform/20_silver.sql</code> puts every raw row with its run and simulated time in a staging table and then
+applies the rules in order, one SQL statement each; a row gets the first rule that catches it, and the file checks at the
+end that raw rows = accepted + rejected. Of the 153,940 raw rows, <b>149,284 (97.0 %) were accepted and 4,656
+rejected</b>. <code>m2_dq_report.sql</code> compares them with the faults the simulator logged: <b>all received faults of 7 of
+the 8 types were rejected, and 313 of the 314 GPS jumps. 3 of the 4,656 rejected rows are false positives</b>: good points
+right next to a real jump. As an independent check we ran the same rules, unchanged, on another company with other random
+seeds (15,976 records): every fault was caught, with no false positives
+(<code>docs/results/independent_dq_check.txt</code>).</p>
+<table>
+<tr><th>Rule (in order)</th><th>How it is detected</th><th class="n">Rejected</th><th>Injected fault</th><th class="n">Received / caught</th></tr>
+<tr><td><code>missing_field</code></td><td><code>bId, st, dt, lt, ln</code> or <code>sp</code> NULL</td><td class="n">300</td><td>null_field</td><td class="n">295 / 295</td></tr>
+<tr><td><code>unknown_bus</code></td><td><code>bId</code> not in <code>GET /buses</code></td><td class="n">175</td><td>unknown_bus</td><td class="n">174 / 174</td></tr>
+<tr><td><code>zero_position</code></td><td><code>lt = 0 AND ln = 0</code></td><td class="n">160</td><td>zero_island</td><td class="n">158 / 158</td></tr>
+<tr><td><code>out_of_range</code></td><td>outside lat 20.5–22.5 / lon 38.5–41.5, <code>sp</code> ∉ 0–250, <code>ang</code> ∉ 0–359</td><td class="n">0</td><td>—</td><td class="n">—</td></tr>
+<tr><td><code>duplicate</code>, <code>duplicate_bus_dt</code></td><td>2nd copy of identical record / of the same <code>(bId, dt)</code></td><td class="n">1,539</td><td>duplicate</td><td class="n">1,547 / 1,547</td></tr>
+<tr><td><code>clock_skew</code></td><td>bus's <i>median</i> <code>st − dt</code> in the run &gt; 30 s from the normal 0.5 s</td><td class="n">368</td><td>clock_skew (5 buses)</td><td class="n">5 / 5</td></tr>
+<tr><td><code>no_run</code></td><td><code>dt</code> before the first <code>windowStart</code></td><td class="n">0</td><td>—</td><td class="n">—</td></tr>
+<tr><td><code>late</code></td><td><code>st − dt</code> &gt; 30 s above normal</td><td class="n">295</td><td>late</td><td class="n">298 / 298</td></tr>
+<tr><td><code>out_of_order</code></td><td>&gt; 5 s above normal, or arrived after a newer report of the bus</td><td class="n">1,508</td><td>out_of_order</td><td class="n">1,516 / 1,516</td></tr>
+<tr><td><code>impossible_jump</code></td><td><code>LAG</code>/<code>LEAD</code> + <code>ST_DistanceSphere</code>: &gt; 150 km/h and a 3 km detour</td><td class="n">311</td><td>gps_jump</td><td class="n">314 / 313</td></tr>
+</table>
+<p class="note">A record can carry two faults; it is counted under the first rule that catches it, so rejected counts and
+fault counts differ slightly (e.g. a jump on a clock-skewed bus is rejected as <code>clock_skew</code>).</p>
+<p class="note">Details, thresholds and the comparison per fault type: <code>docs/dq_report.pdf</code>.</p>
+
+<h2>5. Trajectories and zone events (Milestone 3)</h2>
+<p><b>Trajectories.</b> <code>mob.bus_run</code> holds one <code>tgeompoint</code> per bus and run, built from
+<code>silver.position</code> in simulated time and transformed to EPSG:32637 (meters). We split a trajectory with
+<code>tgeompointSeqSetGaps(…, interval '5 minutes')</code>: a straight line across a long silence would cut corners and
+invent distance, speed and zone visits. A bus reports every 5 s wall clock on average, i.e. every 50 s simulated:
+in our run the median gap between accepted reports is 50 s and 99.9 % of the gaps are below 180 s, so 5 minutes is far
+above normal jitter. Only 49 gaps were longer (tracker drop-outs, up to 1,360 s); they split 49 of the 2,039
+trajectories (2,088 sequences). 2,039 trajectories = 2,090 buses − 46 that never reported (no-shows) − 5 whose clock was
+skewed.</p>
+<p><b>Zone events.</b> A zone is its polygon plus a 50 m disc round the key point where buses stop (the pickup point, the
+gate point, or the middle of the area; some of these points lie up to 230 m outside their polygon). Each bus is
+joined only to its own plan's zones; <code>whenTrue(tIntersects(traj, ST_Buffer(zone, 30)))</code> gives the periods
+inside (30 m GPS margin, as in the handout), and <code>spans</code>, <code>lower</code> and <code>upper</code> give one row per
+visit with enter, exit and dwell.</p>
+<table>
+<tr><th>Role in the bus's plan</th><th>pickup</th><th>entrance</th><th>dropoff</th><th>parking (get and set)*</th></tr>
+<tr><td>Buses with a visit / buses with this role</td><td>2,018 / 2,039</td><td>1,937 / 1,968**</td><td>2,010 / 2,039</td><td>1,568 / 2,039</td></tr>
+<tr><td>Average dwell per bus (min, simulated)</td><td>2.5</td><td>4.3</td><td>2.8</td><td>2.4</td></tr>
+</table>
+<p class="note">* In every plan both roles are the same zone, so the dwell is departure and return together. ** One plan (71 buses) has no gate.</p>
+<p><b>Why some visits are missing.</b> At the pickup, gate and drop-off, 98.7 % of the expected visits are found (5,965 of
+6,046). Of the 81 missing ones, 54 belong to buses with a tracker drop-out of about 20 simulated minutes (we split the
+trajectory there and do not invent a visit), 17 to buses that used the gate of another plan (a real deviation), and 10
+to other buses, whose short stop fell between two reports 80–170 s apart. <b>Parking is different:</b> 471 buses have no parking visit,
+466 of them at one parking, الجامعة الجديد. The simulator starts to track a bus when it drives away, and its first report
+comes on average 50 simulated seconds later. At about 50 km/h the bus is then up to 700 m away; all 471 buses were seen
+within 704 m of their parking, but not inside it. A wider zone would count buses that only drive past, so we report these
+visits as not observed.</p>
+
+<h2>6. Question 1 — bus speed (Milestone 4.1)</h2>
+<p><code>dw.bus_speed</code> is one view on <code>mob.bus_run</code>: distance <code>length(traj)</code> and time-weighted
+average speed <code>twAvg(speed(traj))</code> per bus, in simulated time (stops included). <code>dw.plan_speed</code>
+averages them per plan, and <code>dw.bus_time</code> splits each bus's time into its zone visits and the time within
+1.5 km of its plan's gate (the radius in which the simulator lets buses queue). All 2,039 buses have a speed
+(12.5–62.7 km/h, 30.8 km on average). <b>The five slowest plans</b> are all تصعيد تروية plans of شركة أ; three of them use the
+gate مدخل كوبري الجامعة الأول:</p>
+<table>
+<tr><th>Plan</th><th>Gate</th><th class="n">Buses</th><th class="n">km/h</th><th class="n">km</th><th class="n">Tracked min</th><th class="n">Near gate min (%)</th><th class="n">Parking</th><th class="n">Pickup</th><th class="n">Gate zone</th><th class="n">Drop-off</th></tr>
+<tr><td>3fd4851c</td><td>مدخل كوبري الجامعة الأول</td><td class="n">18</td><td class="n">16.1</td><td class="n">15.0</td><td class="n">56.1</td><td class="n">37.0 (66 %)</td><td class="n">4.2</td><td class="n">3.9</td><td class="n">7.8</td><td class="n">1.4</td></tr>
+<tr><td>8a8d01e9</td><td>مدخل كوبري الجامعة الأول</td><td class="n">22</td><td class="n">17.0</td><td class="n">15.3</td><td class="n">55.2</td><td class="n">36.2 (66 %)</td><td class="n">4.1</td><td class="n">3.7</td><td class="n">7.4</td><td class="n">1.4</td></tr>
+<tr><td>b353a07d</td><td>مدخل كوبري الجامعة الأول</td><td class="n">21</td><td class="n">17.6</td><td class="n">15.4</td><td class="n">55.3</td><td class="n">35.8 (65 %)</td><td class="n">4.1</td><td class="n">3.7</td><td class="n">7.3</td><td class="n">1.5</td></tr>
+<tr><td>f43c4008</td><td>مدخل مواقف حجاج البر</td><td class="n">30</td><td class="n">20.4</td><td class="n">18.6</td><td class="n">54.9</td><td class="n">30.6 (56 %)</td><td class="n">0.0</td><td class="n">2.8</td><td class="n">5.6</td><td class="n">4.2</td></tr>
+<tr><td>ca9818c7</td><td>مدخل كوبري عرفات الثاني</td><td class="n">31</td><td class="n">21.7</td><td class="n">14.8</td><td class="n">42.0</td><td class="n">23.1 (55 %)</td><td class="n">0.0</td><td class="n">3.0</td><td class="n">5.3</td><td class="n">1.0</td></tr>
+<tr class="hl"><td>All 57 plans</td><td></td><td class="n">2,039</td><td class="n">32.4</td><td class="n">34.4</td><td class="n">63.3</td><td class="n">25.6 (41 %)</td><td class="n">2.2</td><td class="n">2.2</td><td class="n">3.8</td><td class="n">2.3</td></tr>
+</table>
+<p class="note">Simulated minutes, averaged per bus. Parking is departure and return together (0.0: not observed, see section 5).</p>
+<p><b>Why they are slow.</b> Their buses spend <b>55–66 % of their time within 1.5 km of the gate</b>, against 41 % for all plans,
+and 5–8 minutes in the gate zone itself, against 3.8. Near these three gates buses drive <b>9–12 km/h, and 42–47 km/h
+elsewhere</b>. Their trips are also short (15–19 km, against 34 km), so the same queue weighs more in the average. The pickup and
+drop-off take only 1–4 minutes each: the buses are slow because they queue at the gate, not because of loading. The
+fastest plans use مدخل طريق الهدا - شارع صاد, where only 52 buses pass: 49.4 km/h on average.</p>
+
+<h2>7. Question 2 — indexes and query performance (Milestone 4.2)</h2>
+<p><code>sql/analytics/q2_index_performance.sql</code> works in one transaction that is rolled back at the end. It drops
+the two indexes that exist on <code>silver.position</code> (the primary key and the <code>UNIQUE (b_id, run_no, sim_ts)</code>
+constraint, which would serve query 1), runs each query with <code>EXPLAIN (ANALYZE, BUFFERS)</code> once to warm the
+cache and five more times (median), builds the index (time and <code>pg_relation_size</code>), and measures the same
+query again. Data: 149,284 rows in <code>silver.position</code> (2,448 pages, 19 MB).</p>
+<table>
+<tr><th>Query</th><th>Index</th><th>Plan without → with</th><th class="n">ms without → with</th><th class="n">Buffers</th><th class="n">Build ms / size</th></tr>
+<tr><td>1. one bus, one run, ordered by time</td><td>B-tree <code>(b_id, run_no, sim_ts)</code></td><td>Seq Scan → Bitmap Heap Scan</td><td class="n">7.37 → 0.13</td><td class="n">2,448 → 127</td><td class="n">80 / 5.9 MB</td></tr>
+<tr><td>2. buses within 200 m of a gate</td><td>GiST on <code>ST_Transform(geom, 32637)</code></td><td>Seq Scan → Bitmap Heap Scan</td><td class="n">182.8 → 25.5</td><td class="n">2,848 → 1,840</td><td class="n">397 / 6.1 MB</td></tr>
+<tr><td>3. reports above 5 km/h per bus</td><td>B-tree <code>(sp)</code></td><td>Seq Scan → Seq Scan (not used)</td><td class="n">39.6 → 40.0</td><td class="n">2,448 → 2,448</td><td class="n">93 / 3.3 MB</td></tr>
+</table>
+<p><b>Trade-off.</b> The first index makes its query 57× faster, because it turns a full read into a lookup of a few pages. The
+second makes its query 7× faster; it still reads many pages, because buses queue at this gate and many reports really are
+within 200 m. The third is never used: 95.7 % of the rows have <code>sp &gt; 5</code>, so reading the whole table is cheaper than
+following the index; it would only pay off for a selective filter such as <code>sp = 0</code>. Every index also costs on
+writes: inserting all 149,284 rows took 84 ms without indexes and 1,516 ms with the three (18× slower), and together they
+take 15 MB next to a 19 MB table. We would keep the first two (the B-tree already exists as our <code>UNIQUE</code>
+constraint) and drop the third.</p>
+
+<h2>8. Reflection</h2>
+<ul>
+  <li><b>Real time for the whole Hajj.</b> Ingestion already runs continuously; only the transforms are batch: they
+rebuild <code>silver</code>, <code>mob</code> and the zone visits from <code>raw</code> in about 12 seconds for this one run. Over the
+whole Hajj <code>raw</code> would keep growing, so we would run them incrementally every minute: check only the records that arrived since
+the last run (with the last report of each bus for the speed check), append the new points to each trajectory with
+MobilityDB's <code>appendInstant</code>, and partition <code>raw.position</code> and <code>silver.position</code> by day.</li>
+  <li><b>Late data.</b> We keep every late or out-of-order record in <code>raw</code> and reject it from <code>silver</code>
+  with its reason, because a held-back report would break the strictly increasing order a trajectory needs. Since the
+  transforms rebuild from <code>raw</code>, nothing is lost: in a real-time version, a late record would instead be merged
+  into the trajectory once a watermark (e.g. 5 minutes) has passed, and the bus's zone visits recomputed.</li>
+  <li><b>Wall-clock and simulated time.</b> Frames carry wall-clock times; the plans happen in simulated time, 10 times
+  faster. Each record gets the run whose <code>windowStart</code> is the latest at or before its <code>dt</code>, and
+  <code>sim_ts = windowStart + (dt − windowStart) × speedFactor</code>; every speed, trajectory and dwell uses
+  <code>sim_ts</code>. Lag checks (<code>st − dt</code>) stay in wall-clock time, where the network delay happens. A device with
+  a skewed clock makes <code>dt</code>, and so <code>sim_ts</code>, wrong; we find it by its median lag and reject its records
+  rather than guess a correction.</li>
+  <li><b>Limitations.</b> We measured one run of the whole fleet on the local simulator, not on the shared course simulator.
+Records sent while the ingester is disconnected are lost, since the feed has no replay (42 in the resilience test, 0 in
+the reported run). A tracker drop-out hides the visits made during it, and most parking visits at one parking are
+not observed (section 5). A bus with a skewed clock is rejected as a whole, so its trajectory is missing (5 buses).</li>
+</ul>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral", er: { useMaxWidth: true }, flowchart: { useMaxWidth: true } });
+</script>
+</body>
+</html>

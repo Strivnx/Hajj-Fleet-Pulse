@@ -1,0 +1,5 @@
+logs/
+faults.jsonl
+.env
+__pycache__/
+.venv/

@@ -1,0 +1,50 @@
+bus 101006, run 1, gate مدخل مواقف حجاج البر (602747, 2358942)
+        indexname        |                                              indexdef                                               
+-------------------------+-----------------------------------------------------------------------------------------------------
+ position_pkey           | CREATE UNIQUE INDEX position_pkey ON silver."position" USING btree (position_id)
+ position_bus_run_ts_key | CREATE UNIQUE INDEX position_bus_run_ts_key ON silver."position" USING btree (b_id, run_no, sim_ts)
+(2 rows)
+
+-[ RECORD 1 ]---+--------------------------------------------
+query           | Q1 one bus, one run
+plan_without    | Sort > Seq Scan
+ms_without      | 7.37
+buffers_without | 2448
+index_build_ms  | 80.2
+index_size      | 5944 kB
+plan_with       | Sort > Bitmap Heap Scan > Bitmap Index Scan
+ms_with         | 0.13
+buffers_with    | 127
+
+-[ RECORD 1 ]---+-----------------------------------------------------------------------------
+query           | Q2 within 200 m of a gate
+plan_without    | Unique > Gather Merge > Unique > Sort > Seq Scan
+ms_without      | 182.81
+buffers_without | 2848
+index_build_ms  | 397.4
+index_size      | 6112 kB
+plan_with       | Unique > Gather Merge > Unique > Sort > Bitmap Heap Scan > Bitmap Index Scan
+ms_with         | 25.46
+buffers_with    | 1840
+
+-[ RECORD 1 ]---+--------------------------------
+query           | Q3 reports above 5 km/h per bus
+plan_without    | Aggregate > Seq Scan
+ms_without      | 39.61
+buffers_without | 2448
+index_build_ms  | 92.8
+index_size      | 3304 kB
+plan_with       | Aggregate > Seq Scan
+ms_with         | 39.99
+buffers_with    | 2448
+
+ pct_of_rows_with_sp_above_5 
+-----------------------------
+                        95.7
+(1 row)
+
+ rows_inserted | ms_no_index | ms_three_indexes 
+---------------+-------------+------------------
+        149284 |        83.7 |           1516.0
+(1 row)
+

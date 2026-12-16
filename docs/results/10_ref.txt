@@ -1,0 +1,5 @@
+ plans_in_csv | plans | buses_in_csv | buses | buses_in_api | bus_plan | plan_zone_src | plan_zones | distinct_zones 
+--------------+-------+--------------+-------+--------------+----------+---------------+------------+----------------
+           57 |    57 |         2090 |  2090 |         2090 |     2090 |           284 |        284 |             36
+(1 row)
+

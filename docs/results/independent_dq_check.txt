@@ -1,0 +1,33 @@
+Independent check of the data-quality rules, 2026-12-16: the unchanged pipeline on a separate database and simulator,
+another company (شركة ب) and other random seeds (faults, reports, deviations: 777 instead of 2901).
+The rules were not changed after seeing this run.
+
+ raw_rows | accepted | rejected | balanced 
+----------+----------+----------+----------
+    15976 |    15276 |      700 | t
+(1 row)
+
+    fault     | injected | received | rejected | recall_pct 
+--------------+----------+----------+----------+------------
+ clock_skew   |        5 |        5 |        5 |      100.0
+ duplicate    |      167 |      167 |      167 |      100.0
+ gps_jump     |       27 |       27 |       27 |      100.0
+ late         |       31 |       31 |       31 |      100.0
+ null_field   |       23 |       23 |       23 |      100.0
+ out_of_order |      155 |      155 |      155 |      100.0
+ unknown_bus  |       19 |       19 |       19 |      100.0
+ zero_island  |       16 |       16 |       16 |      100.0
+(8 rows)
+
+     reason      | rejected | match_an_injected_fault | false_positives 
+-----------------+----------+-------------------------+-----------------
+ clock_skew      |      265 |                     265 |               0
+ duplicate       |      167 |                     167 |               0
+ out_of_order    |      152 |                     152 |               0
+ late            |       31 |                      31 |               0
+ impossible_jump |       27 |                      27 |               0
+ missing_field   |       23 |                      23 |               0
+ unknown_bus     |       19 |                      19 |               0
+ zero_position   |       16 |                      16 |               0
+(8 rows)
+

@@ -1,0 +1,53 @@
+﻿Ingester resilience test, 2026-12-15 (UTC). Separate simulator container (one plan, 43 buses, no faults) and a separate test database, so the graded capture was not disturbed.
+Outages: database PAUSED 20 s, test simulator PAUSED 45 s (longer than the 30 s receive timeout), database STOPPED 20 s.
+
+== timeline (counts in the test database)
+00:38:44 before DB outage: 563 rows, 83 batches
+00:38:45 database PAUSED
+00:39:05 database unpaused
+00:39:20 after DB outage: 863 rows, 98 batches
+00:39:21 test simulator PAUSED
+00:40:07 test simulator unpaused
+00:40:37 after WebSocket outage: 1099 rows, 124 batches
+00:40:56 before: 1241 rows
+00:40:57 database STOPPED
+00:41:18 database started
+00:41:29 after: 1471 rows
+
+== ingester log (logs/ingester.log of the test run)
+2026-12-15 00:36:55,492 INFO ingester started: http://hfp-sim-test:8080 -> raw.position
+2026-12-15 00:36:55,501 INFO connected to ws://hfp-sim-test:8080/ws/positions
+2026-12-15 00:36:55,589 INFO status: runs=0 running=False finished=False activeBuses=0 (expected 0 records/s) | received 0 records, 0 batches written
+2026-12-15 00:37:55,561 INFO status: runs=1 running=True finished=False activeBuses=34 (expected 7 records/s) | received 164 records, 41 batches written
+2026-12-15 00:39:05,689 INFO status: runs=1 running=True finished=False activeBuses=42 (expected 8 records/s) | received 576 records, 85 batches written
+2026-12-15 00:40:01,570 ERROR keepalive ping failed
+2026-12-15 00:40:01,570 WARNING disconnected (TimeoutError: timed out in 30.0s); reconnect attempt 1 in 1 s
+2026-12-15 00:40:07,073 INFO connected to ws://hfp-sim-test:8080/ws/positions
+2026-12-15 00:40:07,328 INFO status: runs=1 running=True finished=False activeBuses=42 (expected 8 records/s) | received 870 records, 99 batches written
+2026-12-15 00:40:57,823 ERROR batch write failed, will retry (7 rows waiting in memory): terminating connection due to administrator command
+2026-12-15 00:41:07,077 ERROR batch write failed, will retry (23 rows waiting in memory): failed to resolve host 'db': [Errno -3] Temporary failure in name resolution
+2026-12-15 00:41:11,046 ERROR batch write failed, will retry (23 rows waiting in memory): failed to resolve host 'db': [Errno -2] Name or service not known
+2026-12-15 00:41:15,001 ERROR batch write failed, will retry (23 rows waiting in memory): failed to resolve host 'db': [Errno -2] Name or service not known
+2026-12-15 00:41:15,006 INFO status: runs=1 running=True finished=False activeBuses=37 (expected 7 records/s) | received 1264 records, 141 batches written
+2026-12-15 00:41:18,970 ERROR saving /status failed, will retry (23 rows waiting in memory): failed to resolve host 'db': [Errno -2] Name or service not known
+2026-12-15 00:42:15,075 INFO status: runs=1 running=True finished=False activeBuses=0 (expected 0 records/s) | received 1586 records, 184 batches written
+2026-12-15 00:43:15,076 INFO status: runs=1 running=True finished=False activeBuses=0 (expected 0 records/s) | received 1586 records, 184 batches written
+2026-12-15 00:44:15,326 INFO status: runs=1 running=True finished=False activeBuses=0 (expected 0 records/s) | received 1586 records, 184 batches written
+2026-12-15 00:45:15,577 INFO status: runs=1 running=True finished=False activeBuses=1 (expected 0 records/s) | received 1590 records, 188 batches written
+2026-12-15 00:46:15,825 INFO status: runs=1 running=True finished=False activeBuses=1 (expected 0 records/s) | received 1602 records, 199 batches written
+2026-12-15 00:47:15,826 INFO status: runs=1 running=True finished=False activeBuses=1 (expected 0 records/s) | received 1617 records, 215 batches written
+2026-12-15 00:48:16,082 INFO status: runs=1 running=False finished=True activeBuses=0 (expected 0 records/s) | received 1626 records, 224 batches written
+2026-12-15 00:49:16,330 INFO status: runs=1 running=False finished=True activeBuses=0 (expected 0 records/s) | received 1626 records, 224 batches written
+2026-12-15 00:50:16,326 INFO status: runs=1 running=False finished=True activeBuses=0 (expected 0 records/s) | received 1626 records, 224 batches written
+2026-12-15 00:51:16,581 INFO status: runs=1 running=False finished=True activeBuses=0 (expected 0 records/s) | received 1626 records, 224 batches written
+2026-12-15 00:52:16,825 INFO status: runs=1 running=False finished=True activeBuses=0 (expected 0 records/s) | received 1626 records, 224 batches written
+2026-12-15 00:53:16,829 INFO status: runs=1 running=False finished=True activeBuses=0 (expected 0 records/s) | received 1626 records, 224 batches written
+2026-12-15 00:53:35,822 INFO the run has finished and no record arrived for 330 s: stopping
+2026-12-15 00:53:35,823 INFO stopped: 1626 records received, 224 batches written
+
+== result
+raw.position = 1626 rows, sum(raw.load_audit.rows_loaded) = 1626 (224 batches): every received record was written once.
+Simulator reportsSent = 1668: the 42 records not received were sent while the WebSocket was down (45 s simulator outage); a WebSocket feed has no replay.
+Database outages: rows were kept in memory and written after the database came back (no loss).
+The ingester stopped by itself after the run finished and no record arrived for 330 s.
+Note: the 'keepalive ping failed' line came from the websockets library's own ping; the ingester now disables pings (a frame arrives every 250 ms and the 30 s receive timeout detects a dead connection).

@@ -1,0 +1,9 @@
+    role     | bus_runs | visited | avg_dwell_min 
+-------------+----------+---------+---------------
+ get_parking |     2039 |    1568 |           2.4
+ pickup      |     2039 |    2018 |           2.5
+ entrance    |     1968 |    1937 |           4.3
+ dropoff     |     2039 |    2010 |           2.8
+ set_parking |     2039 |    1568 |           2.4
+(5 rows)
+

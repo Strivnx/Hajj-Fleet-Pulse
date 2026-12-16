@@ -14,6 +14,7 @@
 set -euo pipefail
 export PGOPTIONS="-c client_min_messages=warning"   # hide NOTICEs such as "schema already exists"
 mkdir -p docs/results logs
+touch logs/faults.jsonl     # the local simulator's fault log; stays empty when only the shared simulator is used
 
 run_sql() {   # run one SQL file in one transaction, stop at the first error, save its output
     echo "--- $1"

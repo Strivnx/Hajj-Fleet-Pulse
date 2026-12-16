@@ -1,9 +1,19 @@
-    role     | bus_runs | visited | avg_dwell_min 
--------------+----------+---------+---------------
- get_parking |     2039 |    1568 |           2.4
- pickup      |     2039 |    2018 |           2.5
- entrance    |     1968 |    1937 |           4.3
- dropoff     |     2039 |    2010 |           2.8
- set_parking |     2039 |    1568 |           2.4
+    role     | bus_runs | visited | pct  | avg_dwell_min 
+-------------+----------+---------+------+---------------
+ get_parking |     2039 |    1568 | 76.9 |           2.4
+ pickup      |     2039 |    2018 | 99.0 |           2.5
+ entrance    |     1968 |    1937 | 98.4 |           4.3
+ dropoff     |     2039 |    2010 | 98.6 |           2.8
+ set_parking |     2039 |    1568 | 76.9 |           2.4
 (5 rows)
+
+           zones           |              reason               | missing_visits | farthest_m 
+---------------------------+-----------------------------------+----------------+------------
+ parking                   | passed between two reports        |            463 |        704
+ parking                   | tracker drop-out (gap over 5 min) |              8 |        478
+ pickup, entrance, dropoff | tracker drop-out (gap over 5 min) |             38 |       3046
+ pickup, entrance, dropoff | passed between two reports        |             17 |        467
+ pickup, entrance, dropoff | used the gate of another plan     |             17 |       2868
+ pickup, entrance, dropoff | reports stopped before the zone   |              9 |       2824
+(6 rows)
 

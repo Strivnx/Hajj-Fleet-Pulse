@@ -22,17 +22,43 @@ WHERE eDwithin(r.traj, z.geom_utm, 30);
 
 ANALYZE mob.zone_visit;
 
--- Every bus, every role of its plan: how many buses visited it, and how long they stayed.
-SELECT pz.role,
-       count(*)                                     AS bus_runs,
-       count(*) FILTER (WHERE v.visits > 0)         AS visited,
-       round(avg(v.dwell_min) FILTER (WHERE v.visits > 0), 1) AS avg_dwell_min
+-- Every bus and every role of its plan, with or without a visit: the number of visits, the total dwell,
+-- and how near the bus came to the zone (meters; 0 = inside).
+CREATE OR REPLACE VIEW mob.bus_role AS
+SELECT r.b_id, r.run_no, pz.role, pz.zone_id, v.visits, v.dwell_min,
+       r.traj |=| z.geom_utm                                        AS nearest_m,
+       numSequences(r.traj) > 1                                     AS has_gap
 FROM mob.bus_run r
 JOIN ref.bus_plan bp  ON bp.b_id = r.b_id
 JOIN ref.plan_zone pz ON pz.plan_id = bp.plan_id
+JOIN ref.zone z       ON z.zone_id = pz.zone_id
 CROSS JOIN LATERAL (SELECT count(*) AS visits, sum(extract(epoch FROM zv.dwell)) / 60 AS dwell_min
                     FROM mob.zone_visit zv
-                    WHERE zv.b_id = r.b_id AND zv.run_no = r.run_no AND zv.zone_id = pz.zone_id) v
-GROUP BY pz.role
-ORDER BY min(CASE pz.role WHEN 'get_parking' THEN 1 WHEN 'pickup' THEN 2 WHEN 'entrance' THEN 3
-                          WHEN 'dropoff' THEN 4 ELSE 5 END);
+                    WHERE zv.b_id = r.b_id AND zv.run_no = r.run_no AND zv.zone_id = pz.zone_id) v;
+
+-- 1. Per role: how many buses visited the zone, and how long they stayed.
+SELECT role,
+       count(*)                                     AS bus_runs,
+       count(*) FILTER (WHERE visits > 0)           AS visited,
+       round(100.0 * count(*) FILTER (WHERE visits > 0) / count(*), 1) AS pct,
+       round(avg(dwell_min), 1)                     AS avg_dwell_min
+FROM mob.bus_role
+GROUP BY role
+ORDER BY min(CASE role WHEN 'get_parking' THEN 1 WHEN 'pickup' THEN 2 WHEN 'entrance' THEN 3
+                       WHEN 'dropoff' THEN 4 ELSE 5 END);
+
+-- 2. The missing visits, explained: each bus without a visit gets the first reason that applies.
+--    A bus drives up to about 750 m between two normal reports (50 s simulated).
+SELECT CASE WHEN m.role LIKE '%parking' THEN 'parking' ELSE 'pickup, entrance, dropoff' END AS zones,
+       CASE WHEN m.has_gap THEN 'tracker drop-out (gap over 5 min)'
+            WHEN m.role = 'entrance' AND EXISTS (
+                 SELECT 1 FROM mob.bus_run r JOIN ref.zone o ON eDwithin(r.traj, o.geom_utm, 30)
+                 WHERE r.b_id = m.b_id AND r.run_no = m.run_no AND o.zone_kind = 'entrance' AND o.zone_id <> m.zone_id)
+                 THEN 'used the gate of another plan'
+            WHEN m.nearest_m <= 750 THEN 'passed between two reports'
+            ELSE 'reports stopped before the zone' END                                      AS reason,
+       count(DISTINCT (m.b_id, m.run_no, m.zone_id)) AS missing_visits,
+       round(max(m.nearest_m))                       AS farthest_m
+FROM mob.bus_role m
+WHERE m.visits = 0
+GROUP BY 1, 2 ORDER BY 1, 3 DESC;

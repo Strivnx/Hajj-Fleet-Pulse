@@ -180,7 +180,7 @@ invent distance, speed and zone visits. A bus reports every 5 s wall clock on av
 in our run the median gap between accepted reports is 50 s and 99.9 % of the gaps are below 180 s, so 5 minutes is far
 above normal jitter. Only 49 gaps were longer (tracker drop-outs, up to 1,360 s); they split 49 of the 2,039
 trajectories (2,088 sequences). 2,039 trajectories = 2,090 buses − 46 that never reported (no-shows) − 5 whose clock was
-skewed.</p>
+skewed. The distance driven during a drop-out is unknown, so it is not counted for these 49 buses.</p>
 <p><b>Zone events.</b> A zone is its polygon plus a 50 m disc round the key point where buses stop (the pickup point, the
 gate point, or the middle of the area; some of these points lie up to 230 m outside their polygon). Each bus is
 joined only to its own plan's zones; <code>whenTrue(tIntersects(traj, ST_Buffer(zone, 30)))</code> gives the periods
@@ -193,13 +193,15 @@ visit with enter, exit and dwell.</p>
 </table>
 <p class="note">* In every plan both roles are the same zone, so the dwell is departure and return together. ** One plan (71 buses) has no gate.</p>
 <p><b>Why some visits are missing.</b> At the pickup, gate and drop-off, 98.7 % of the expected visits are found (5,965 of
-6,046). Of the 81 missing ones, 54 belong to buses with a tracker drop-out of about 20 simulated minutes (we split the
-trajectory there and do not invent a visit), 17 to buses that used the gate of another plan (a real deviation), and 10
-to other buses, whose short stop fell between two reports 80–170 s apart. <b>Parking is different:</b> 471 buses have no parking visit,
-466 of them at one parking, الجامعة الجديد. The simulator starts to track a bus when it drives away, and its first report
-comes on average 50 simulated seconds later. At about 50 km/h the bus is then up to 700 m away; all 471 buses were seen
-within 704 m of their parking, but not inside it. A wider zone would count buses that only drive past, so we report these
-visits as not observed.</p>
+6,046). <code>31_zone_events.sql</code> gives each of the 81 missing ones the first reason that applies: 38 belong to buses with
+a tracker drop-out of more than 5 minutes (we split the trajectory there and do not invent a visit), 17 to buses that used
+the gate of another plan (a real deviation), 17 to buses that came within 500 m, but whose short stop fell between two
+reports, and 9 to buses whose reports stopped before the drop-off. <b>Parking is different:</b> 471 buses have no parking
+visit, almost all at one parking, الجامعة الجديد. The simulator starts to track a bus when it drives away, and its first
+report comes on average 50 simulated seconds later. At about 50 km/h the bus is then up to 700 m away; all 471 buses were
+seen within 704 m of their parking, but not inside it. A wider zone would count buses that only drive past, so we report
+these visits as not observed. The view <code>mob.bus_role</code> has one row for every bus and every role of its plan, with the
+number of visits, the dwell and the nearest distance, so no bus is left out silently.</p>
 
 <h2>6. Question 1 — bus speed (Milestone 4.1)</h2>
 <p><code>dw.bus_speed</code> is one view on <code>mob.bus_run</code>: distance <code>length(traj)</code> and time-weighted
@@ -222,7 +224,7 @@ gate مدخل كوبري الجامعة الأول:</p>
 and 5–8 minutes in the gate zone itself, against 3.8. Near these three gates buses drive <b>9–12 km/h, and 42–47 km/h
 elsewhere</b>. Their trips are also short (15–19 km, against 34 km), so the same queue weighs more in the average. The pickup and
 drop-off take only 1–4 minutes each: the buses are slow because they queue at the gate, not because of loading. The
-fastest plans use مدخل طريق الهدا - شارع صاد, where only 52 buses pass: 49.4 km/h on average.</p>
+fastest plans use مدخل طريق الهدا - شارع صاد, where only 52 buses pass: 49.1 km/h on average, and 34 km/h even near the gate.</p>
 
 <h2>7. Question 2 — indexes and query performance (Milestone 4.2)</h2>
 <p><code>sql/analytics/q2_index_performance.sql</code> works in one transaction that is rolled back at the end. It drops
@@ -233,7 +235,7 @@ query again. Data: 149,284 rows in <code>silver.position</code> (2,448 pages, 19
 <table>
 <tr><th>Query</th><th>Index</th><th>Plan without → with</th><th class="n">ms without → with</th><th class="n">Buffers</th><th class="n">Build ms / size</th></tr>
 <tr><td>1. one bus, one run, ordered by time</td><td>B-tree <code>(b_id, run_no, sim_ts)</code></td><td>Seq Scan → Bitmap Heap Scan</td><td class="n">7.37 → 0.13</td><td class="n">2,448 → 127</td><td class="n">80 / 5.9 MB</td></tr>
-<tr><td>2. buses within 200 m of a gate</td><td>GiST on <code>ST_Transform(geom, 32637)</code></td><td>Seq Scan → Bitmap Heap Scan</td><td class="n">182.8 → 25.5</td><td class="n">2,848 → 1,840</td><td class="n">397 / 6.1 MB</td></tr>
+<tr><td>2. buses within 200 m of a gate</td><td>GiST on <code>ST_Transform(geom, 32637)</code></td><td>Seq Scan → Bitmap Heap Scan (both parallel)</td><td class="n">182.8 → 25.5</td><td class="n">2,848 → 1,840</td><td class="n">397 / 6.1 MB</td></tr>
 <tr><td>3. reports above 5 km/h per bus</td><td>B-tree <code>(sp)</code></td><td>Seq Scan → Seq Scan (not used)</td><td class="n">39.6 → 40.0</td><td class="n">2,448 → 2,448</td><td class="n">93 / 3.3 MB</td></tr>
 </table>
 <p><b>Trade-off.</b> The first index makes its query 57× faster, because it turns a full read into a lookup of a few pages. The

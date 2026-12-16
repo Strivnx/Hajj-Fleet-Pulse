@@ -16,6 +16,7 @@ FROM dq.rejected_position r JOIN raw.position p USING (position_id)
 ORDER BY r.reason, r.position_id;
 
 -- 4. Comparison with the faults the LOCAL simulator injected (its log: logs/faults.jsonl).
+--    For the shared simulator we have no fault log: 4a and 4b are then empty.
 --    A faulty record is identified by the (bId, dt) that was sent; a clock-skewed device by its bus and run.
 CREATE TEMP TABLE fault_log (line text);
 \copy fault_log FROM 'logs/faults.jsonl'
@@ -56,4 +57,5 @@ JOIN raw.position p USING (position_id)
 CROSS JOIN LATERAL (SELECT EXISTS (
     SELECT 1 FROM fault f
     WHERE f.b_id = p.b_id AND (f.dt = p.dt OR (f.fault = 'clock_skew' AND r.reason = 'clock_skew'))) AS explained) e
+WHERE EXISTS (SELECT 1 FROM fault)
 GROUP BY r.reason ORDER BY rejected DESC;

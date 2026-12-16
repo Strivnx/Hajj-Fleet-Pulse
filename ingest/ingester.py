@@ -171,7 +171,7 @@ class Ingester:
             try:
                 # no keepalive pings: a frame arrives every 250 ms, and RECV_TIMEOUT detects a dead connection
                 with connect(url, open_timeout=15, max_size=2 ** 24, max_queue=None, ping_interval=None) as ws:
-                    log.info("connected to %s", url)
+                    log.info("connected to %s/ws/positions", SIM_URL)     # not `url`: it can contain the token
                     attempt = 0
                     while not self.feed_is_over():
                         self.on_frame(ws.recv(timeout=RECV_TIMEOUT))

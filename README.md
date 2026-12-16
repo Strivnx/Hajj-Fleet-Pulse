@@ -67,9 +67,12 @@ Run each command as `docker compose run --rm ingest <command>`. Each SQL file is
 The transforms rebuild their tables from the layer below, so they can be re-run at any time, in the order 10 → 20 →
 30 → 31 (re-running one empties the tables built on it).
 
-**Shared simulator** (graded run, whole feed): give its address and token to the ingester and do not start a run:
+**Shared simulator** (graded run, whole feed): give its address and token to the ingester and do not start a run.
+Start with an empty database, so that the reports describe this run only (`docker compose down -v` **deletes** everything
+captured before). There is no fault log for the shared simulator, so the recall and precision tables stay empty:
 
 ```bash
+docker compose down -v && docker compose up -d --build
 docker compose run --rm -e SIM_URL=https://<shared-host> -e SIM_TOKEN=<token> -e START_LOCAL_RUN=0 ingest bash run_pipeline.sh
 ```
 
@@ -128,9 +131,12 @@ reports come every ~50 s simulated, so 5 minutes is far above jitter and splits 
 **Zone events** (`31_zone_events.sql`). Each bus is joined to its own plan's zones only; a zone is the polygon plus
 a 50 m disc round the key point where buses stop (some key points lie outside their polygon). Visits come from
 `whenTrue(tIntersects(traj, ST_Buffer(zone, 30)))`, split with `spans` into enter, exit and dwell.
+The view `mob.bus_role` lists every bus with every role of its plan, also without a visit, and the file counts the reasons
+for the missing visits.
 
 **Question 1** (`q1_bus_speed.sql`). `dw.bus_speed` (distance and time-weighted average speed per bus), `dw.plan_speed`
-(per plan) and `dw.bus_time` (minutes per zone kind and within 1.5 km of the gate) explain the five slowest plans.
+(per plan) and `dw.bus_time` (minutes per zone kind and within 1.5 km of the gate) explain the five slowest plans; the last
+query compares the speed near each gate with the speed elsewhere.
 
 **Question 2** (`q2_index_performance.sql`). Plain SQL: inside one transaction that is rolled back, the existing
 indexes are dropped, each query runs `EXPLAIN (ANALYZE, BUFFERS)` once to warm up and 5 times measured (median),

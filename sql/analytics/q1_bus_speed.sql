@@ -81,3 +81,26 @@ SELECT 'all plans', NULL, NULL, sum(buses), round(avg(avg_kmh), 1), round(avg(av
        round(avg(tracked_min), 1), round(avg(near_gate_min), 1), round(avg(near_gate_pct)),
        round(avg(parking_min), 1), round(avg(pickup_min), 1), round(avg(gate_zone_min), 1), round(avg(dropoff_min), 1)
 FROM per_plan;
+
+-- 4. Per gate: the average speed of its plans, and how fast their buses drive within 1.5 km of the gate
+--    (where they queue) and elsewhere.
+WITH bus AS (
+    SELECT g.zone_id, g.zone_name, r.traj, s.avg_kmh, s.plan_id,
+           atTime(r.traj, whenTrue(tDwithin(r.traj, g.key_point_utm, 1500))) AS near
+    FROM mob.bus_run r
+    JOIN dw.bus_speed s   ON s.b_id = r.b_id AND s.run_no = r.run_no
+    JOIN ref.plan_zone pz ON pz.plan_id = s.plan_id AND pz.role = 'entrance'
+    JOIN ref.zone g       ON g.zone_id = pz.zone_id
+), total AS (
+    SELECT zone_id, zone_name AS entrance, count(DISTINCT plan_id) AS plans, count(*) AS buses,
+           round(avg(avg_kmh), 1)                        AS avg_bus_kmh,
+           sum(length(near))                             AS near_m,
+           sum(extract(epoch FROM duration(near)))       AS near_s,
+           sum(length(traj))                             AS all_m,
+           sum(extract(epoch FROM duration(traj)))       AS all_s
+    FROM bus GROUP BY zone_id, zone_name
+)
+SELECT entrance, plans, buses, avg_bus_kmh,
+       round((near_m / near_s * 3.6)::numeric, 1)                        AS kmh_near_gate,
+       round(((all_m - near_m) / (all_s - near_s) * 3.6)::numeric, 1)    AS kmh_elsewhere
+FROM total ORDER BY kmh_near_gate;

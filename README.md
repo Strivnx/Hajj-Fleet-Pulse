@@ -11,20 +11,7 @@ CEN2901 Data Engineering team project. The pipeline answers the operations room'
 - Osama Abdulhalim Abdulrazzaq Salaghor
 - Bader Mohammed Almahdawi
 
-```mermaid
-flowchart LR
-  SIM["Simulator"] -->|"positions, /status"| ING["ingester.py"]
-  SIM -->|"/buses"| LR["load_reference.py"]
-  CSV["plans.csv, buses.csv"] --> LR
-  ING --> RAW["raw"]
-  LR --> STG["raw staging"]
-  RAW --> SIL["silver<br/>clean positions"]
-  RAW --> DQ["dq<br/>rejected positions"]
-  STG --> REF["ref<br/>plans, buses, zones"]
-  SIL --> MOB["mob<br/>trajectories, zone visits"]
-  REF --> MOB
-  MOB --> DW["dw<br/>speed views"]
-```
+![Pipeline: simulator and CSV files, Python loaders, raw tables, SQL transformations, analytics views](docs/architecture.png)
 
 **Verified run** (local simulator, whole fleet of 2,090 buses, course fault profile): 153,940 records received =
 153,940 written in 1,028 batches = the simulator's `reportsSent`; 149,284 accepted and 4,656 rejected, with 100 % recall
@@ -43,7 +30,7 @@ The report is [docs/report.pdf](docs/report.pdf), the one-page data-quality repo
 | `sql/ddl/` | `01_raw.sql`, `02_ref.sql` (3NF model), `03_silver_dq.sql` (incl. the view `dq.summary`), `04_mob.sql` |
 | `sql/transform/` | `10_ref.sql` (raw → ref), `20_silver.sql` (raw → silver / dq: all data-quality rules, run and simulated time), `30_trajectories.sql`, `31_zone_events.sql` |
 | `sql/analytics/` | `m1_ingestion_report.sql`, `m2_dq_report.sql`, `q1_bus_speed.sql` (question 1), `q2_index_performance.sql` (question 2) |
-| `docs/` | `report.pdf` / `.html`, `dq_report.pdf` / `.html`, `er_diagram.md` / `.png`, `results/` (the output of the verified run, an outage test of the ingester, and a check of the data-quality rules on another company) |
+| `docs/` | `report.pdf` / `.html`, `dq_report.pdf` / `.html`, `er_diagram.md` (with its images `er_*.png`), `architecture.png`, `results/` (the output of the verified run, an outage test of the ingester, and a check of the data-quality rules on another company) |
 | `run_pipeline.sh` | Every step below, in order |
 | `simulator/`, `data/`, `tools/peek.py` | Given with the project (unchanged) |
 

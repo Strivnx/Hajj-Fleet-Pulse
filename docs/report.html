@@ -4,276 +4,219 @@
 <meta charset="utf-8">
 <title>Hajj Fleet Pulse — report</title>
 <style>
-  @page { size: A4; margin: 15mm 16mm; }
-  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #1b1b1b; }
-  h1 { font-size: 17pt; margin: 0 0 2px; }
-  h2 { font-size: 12pt; margin: 13px 0 4px; border-bottom: 1.5px solid #2c5d8f; padding-bottom: 1px; color: #1f4a75; }
-  h3 { font-size: 10pt; margin: 8px 0 2px; }
-  p { margin: 3px 0 5px; }
-  ul { margin: 2px 0 5px; padding-left: 18px; } li { margin: 1px 0; }
-  table { border-collapse: collapse; margin: 4px 0 6px; font-size: 8.6pt; }
-  th, td { border: 1px solid #b9c4cf; padding: 2px 5px; text-align: left; vertical-align: top; }
-  th { background: #e9eff5; }
-  td.n, th.n { text-align: right; }
-  tr.hl td { background: #f3f7fb; font-weight: 600; }
-  code { font-family: Consolas, monospace; font-size: 8.6pt; background: #f2f2f2; padding: 0 2px; }
-  .sub { color: #555; margin-bottom: 8px; }
-  .note { color: #444; font-size: 8.8pt; }
-  .fig { text-align: center; margin: 2px 0; break-inside: avoid; }
-  h2 { break-after: avoid; } tr { break-inside: avoid; }
-  .arch { width: 60%; margin: 2px auto; }
-  .mermaid svg { max-width: 100% !important; }
+  @page { size: A4; margin: 15mm 16mm 16mm;
+    @bottom-left  { content: "Hajj Fleet Pulse · CEN2901 Data Engineering"; font: 8pt "Segoe UI", Arial, sans-serif; color: #5c6670; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages);    font: 8pt "Segoe UI", Arial, sans-serif; color: #5c6670; } }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; line-height: 1.42; color: #191919; max-width: 178mm; margin: 0 auto; }
+  h1 { font-size: 19pt; line-height: 1.2; margin: 0 0 2px; color: #1f4a75; }
+  h2 { font-size: 13pt; margin: 17px 0 6px; padding-bottom: 2px; border-bottom: 1.5px solid #1f4a75; color: #1f4a75; break-after: avoid; }
+  h2.page { break-before: page; margin-top: 0; }
+  h3 { font-size: 10.5pt; margin: 10px 0 3px; break-after: avoid; }
+  p { margin: 4px 0 7px; orphans: 3; widows: 3; }
+  ul { margin: 3px 0 7px; padding-left: 17px; } li { margin: 2.5px 0; }
+  .sub { color: #5c6670; font-size: 9.2pt; margin: 0 0 3px; }
+  .team { font-size: 9.2pt; margin: 0 0 9px; padding-bottom: 8px; border-bottom: 1.5px solid #1f4a75; }
+  .answer { background: #eef4fa; border-radius: 5px; padding: 8px 12px; margin: 8px 0; break-inside: avoid; }
+  .answer p { margin: 0; }
+  .tiles { display: flex; gap: 8px; margin: 8px 0 4px; break-inside: avoid; }
+  .tiles div { flex: 1; border: 1px solid #c9d3dd; border-radius: 5px; padding: 6px 9px; font-size: 8.6pt; line-height: 1.3; color: #45505a; }
+  .tiles b { display: block; font-size: 14.5pt; line-height: 1.25; color: #1f4a75; }
+  table { border-collapse: collapse; width: 100%; margin: 5px 0 7px; font-size: 8.8pt; line-height: 1.32; }
+  thead { display: table-header-group; } tr { break-inside: avoid; } table.keep, figure { break-inside: avoid; }
+  th, td { border-bottom: 1px solid #d5dce3; padding: 3.5px 6px; text-align: left; vertical-align: top; }
+  th { background: #e3ecf5; color: #1f4a75; border-bottom: 1px solid #8aa4bf; vertical-align: bottom; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.hl td { background: #f4f7fa; font-weight: 600; }
+  bdi { white-space: nowrap; }
+  code { font-family: Consolas, monospace; font-size: 0.93em; background: #f1f3f5; padding: 0 2px; border-radius: 2px; }
+  figure { margin: 8px 0 8px; } figure svg { width: 100%; height: auto; display: block; font-family: "Segoe UI", Arial, sans-serif; }
+  figcaption, .note { color: #5c6670; font-size: 8.5pt; line-height: 1.35; margin: 4px 0 7px; }
 </style>
 </head>
 <body>
 
-<h1>Hajj Fleet Pulse — bus tracking data platform</h1>
-<div class="sub">CEN2901 Data Engineering · Team project report · Team: <b>Mahmoud Jad, Mohammed Dakhilallah Alosaimi, Basil Mohammed Ahmed Alzahrani, Osama Abdulhalim Abdulrazzaq Salaghor, Bader Mohammed Almahdawi</b> · December 2026</div>
+<h1>Hajj Fleet Pulse: Bus Tracking Data Platform</h1>
+<p class="sub">Umm Al-Qura University · CEN2901 Data Engineering · Term 481 · Instructor: Dr. Thamir Qadah · December 2026</p>
+<p class="team"><b>Team:</b> Mahmoud Jad, Mohammed Dakhilallah Alosaimi, Basil Mohammed Ahmed Alzahrani, Osama Abdulhalim Abdulrazzaq Salaghor, Bader Mohammed Almahdawi</p>
 
-<p>The operations room asks one question: <b>are the buses following their approved plans?</b> We built a pipeline
-that captures the simulator's GPS stream, cleans it, turns it into MobilityDB trajectories and zone visits, and answers
-two analytics questions: how fast the buses of each plan drive (and why the slowest are slow), and what indexes change
-for typical queries. All numbers come from one verified run of the <b>whole fleet</b> (3 companies, 57 plans, 2,090 buses) on
-the local simulator with the course fault profile, captured from the first record to the end of the feed by the ingester
-running unattended. The output of every SQL file of that run is in <code>docs/results/</code>.</p>
+<p>The operations room asks one question: <b>are the buses following their approved plans?</b> To answer it, we built a
+pipeline that captures the GPS stream, cleans it, builds one trajectory per bus, and finds when each bus visited the places in its plan.</p>
+
+<div class="answer"><p><b>Answer: mostly yes.</b> 46 of the 2,090 buses never reported a position. For the buses we could follow, we
+found 98.7 % of the expected visits to pickup points, gates and drop-offs. 17 buses used the gate of another plan. The main
+problem is queues at the gates: they explain the five slowest plans.</p></div>
+
+<div class="tiles">
+<div><b>153,940</b>records captured: every record the simulator sent</div>
+<div><b>8 of 8</b>fault types detected, with only 3 false positives</div>
+<div><b>2,039</b>bus trajectories built</div>
+<div><b>98.7 %</b>of pickup, gate and drop-off visits found</div>
+</div>
+
+<p class="note">All numbers come from one run of the whole fleet (3 companies, 57 plans, 2,090 buses) on our <b>local</b> simulator with the
+course fault profile. We checked the places each bus visited, not the exact road it took. The output of every SQL file is in <code>docs/results/</code>.</p>
 
 <h2>1. Architecture</h2>
-<div class="fig arch"><pre class="mermaid">
-flowchart TB
-  SIM["Simulator<br/>/ws/positions · /status · /buses"] -->|frames every 250 ms| ING["Python ingester<br/>1 s micro-batches, COPY"]
-  CSV["plans.csv · buses.csv"] --> LR["load_reference.py"]
-  SIM -->|GET /buses| LR
-  ING --> RAW["raw<br/>position · load_audit · sim_status"]
-  LR --> STG["raw staging"] -->|10_ref.sql| REF["ref (3NF)<br/>plans, buses, zones"]
-  RAW -->|20_silver.sql| SIL["silver.position<br/>run_no, sim_ts"]
-  RAW -->|20_silver.sql| DQ["dq.rejected_position<br/>dq.summary"]
-  SIL -->|30_trajectories.sql| MOB["mob.bus_run<br/>tgeompoint, EPSG:32637"]
-  REF --> MOB
-  MOB -->|31_zone_events.sql| ZV["mob.zone_visit"]
-  MOB --> DW["dw views<br/>bus/plan speed, time budget"]
-  ZV --> DW
-</pre></div>
-<p><b>Streaming and batch.</b> Ingestion is streaming: the ingester keeps a WebSocket open and writes every second.
-Everything after <code>raw</code> is batch: each transform is one SQL file that rebuilds its layer from the layer
-below, so it can be re-run at any time (also while the ingester is writing). <code>raw</code> keeps every record as
-received, so a better cleaning rule can always be re-applied to the full history. All Python and <code>psql</code> steps
-run in a Docker container (<code>run_pipeline.sh</code> runs them in order), so the project needs only Docker.</p>
-
-<h2>2. Ingestion (Milestone 1)</h2>
-<p><code>ingest/ingester.py</code> is one loop in one thread with one database connection, which keeps it easy to reason
-about. Each frame's <code>positions</code> map is flattened into rows; the original record is kept in
-<code>payload jsonb</code>, and values that are not numbers or do not fit their column are stored as NULL (validation
-happens in SQL, never in the ingester, so no record is dropped). A record that <code>jsonb</code> cannot hold (e.g. a NUL
-character) is kept as text, so one bad record cannot block the batches after it. Rows wait in memory and are written with <code>COPY</code> every second (or at once at
-2,000 rows), together with one <code>raw.load_audit</code> row (batch time, rows, first and last <code>st</code>) in the same
-transaction. <code>/status</code> is polled every minute into <code>raw.sim_status</code>. A lost connection (or 30 s
-without a frame) is retried with exponential backoff 1, 2, 4 … 60 s and logged; if the database is down, the rows stay
-in memory and the write is retried every second. The ingester stops by itself when <code>/status</code> reports the run
-finished and no record has arrived for 330 s (late records can be held back up to 300 s).</p>
-<table>
-<tr><th>Measure (from <code>m1_ingestion_report.sql</code>)</th><th>Result</th></tr>
-<tr><td>Records received and written to <code>raw.position</code></td><td><b>153,940</b> = the simulator's <code>reportsSent</code> (153,940)</td></tr>
-<tr><td>Micro-batches (<code>raw.load_audit</code>)</td><td>1,028 batches, one every 1.18 s, 150 rows on average (max 522); their rows add up to 153,940; 0 rows without a batch</td></tr>
-<tr><td>Records per minute vs <code>activeBuses / 5</code> per second</td><td>at the peak (1,924 active buses, expected 23,088/min): 22,817 per minute, ratio 0.99; 0.90–1.03 in the four busiest minutes. Every minute with more than 600 records is within 2.4 % of the simulator's own <code>reportsLastMinute</code>. The ratio moves away from 1 while the fleet grows or shrinks fast, because <code>activeBuses</code> is one snapshot per minute</td></tr>
-<tr><td>Unattended run</td><td>first batch 17:23:11, last record 17:43:25, <code>/status</code> said <i>finished</i> at 18:05 (UTC); no disconnect and no error; the ingester then stopped by itself and the pipeline went on (exit code 0)</td></tr>
-<tr><td>Resilience test (separate simulator and test database, <code>docs/results/ingester_resilience_test.txt</code>)</td><td>database paused 20 s and stopped 20 s: rows kept in memory, written afterwards, nothing lost. Simulator frozen 45 s: disconnect detected after 30 s, reconnected 1 s after it came back. 1,626 records received = 1,626 written; the 42 records the simulator sent while we were disconnected were lost (a WebSocket feed has no replay)</td></tr>
-</table>
-
-<h2>3. Schema decisions (Milestone 2.1)</h2>
-<div class="fig"><pre class="mermaid">
-erDiagram
-    company ||--o{ office : has
-    company ||--o{ bus : operates
-    office ||--o{ plan : files
-    plan_type ||--o{ plan : types
-    transport_type ||--o{ plan : "trip pattern"
-    plan ||--o{ plan_zone : visits
-    zone ||--o{ plan_zone : "role in"
-    carrier ||--o{ bus : owns
-    bus ||--o| bus_plan : "assigned by"
-    plan ||--o{ bus_plan : uses
-    company { smallint company_id PK
-              text company_name UK }
-    office { smallint office_id PK
-             smallint company_id FK
-             text office_number }
-    carrier { smallint carrier_id PK
-              text carrier_code UK
-              text carrier_name UK }
-    plan_type { smallint plan_type_id PK
-                text plan_type_name UK }
-    transport_type { smallint transport_type_id PK
-                     text transport_type_name UK }
-    plan { uuid plan_id PK
-           smallint office_id FK
-           smallint plan_type_id FK
-           smallint transport_type_id FK
-           text phase
-           int number_of_buses
-           geometry approved_path }
-    plan_zone { uuid plan_id PK,FK
-                text role PK
-                int zone_id FK }
-    zone { int zone_id PK
-           text zone_kind
-           geometry area
-           geometry key_point
-           geometry geom_utm }
-    bus { bigint b_id PK
-          text plate UK
-          smallint carrier_id FK
-          smallint company_id FK }
-    bus_plan { bigint b_id PK,FK
-               uuid plan_id FK
-               smallint bus_index }
-</pre></div>
-<p class="note">Reference model (schema <code>ref</code>, key columns; all columns in <code>docs/er_diagram.md</code>).</p>
+<figure><svg viewBox="0 0 680 208" role="img" aria-label="Architecture: simulator and CSV files, Python loaders, raw tables, cleaned tables, trajectories, analytics views" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0.8 L7,4 L0,7.2 z" fill="#5c6670"/></marker></defs><rect x="0" y="0" width="94" height="208" rx="5" fill="#f4f7fa"/><text x="47.0" y="15.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >Source</text><rect x="110" y="0" width="100" height="208" rx="5" fill="#f4f7fa"/><text x="160.0" y="15.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >Ingestion</text><rect x="226" y="0" width="100" height="208" rx="5" fill="#f4f7fa"/><text x="276.0" y="15.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >Storage (raw)</text><rect x="342" y="0" width="238" height="208" rx="5" fill="#f4f7fa"/><text x="461.0" y="15.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >Transformation (SQL)</text><rect x="596" y="0" width="84" height="208" rx="5" fill="#f4f7fa"/><text x="638.0" y="15.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >Serving</text><rect x="5" y="40" width="84" height="48" rx="4" fill="#fff" stroke="#8aa4bf"/><text x="47.0" y="56.5" font-size="9" text-anchor="middle" fill="#191919" font-weight="600" >Simulator</text><text x="47.0" y="67.0" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >WebSocket feed</text><text x="47.0" y="77.5" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >/status, /buses</text><rect x="5" y="140" width="84" height="42" rx="4" fill="#fff" stroke="#8aa4bf"/><text x="47.0" y="158.8" font-size="9" text-anchor="middle" fill="#191919" font-weight="600" >CSV files</text><text x="47.0" y="169.2" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >plans, buses</text><rect x="115" y="40" width="90" height="48" rx="4" fill="#fff" stroke="#8aa4bf"/><text x="160.0" y="61.8" font-size="9" text-anchor="middle" fill="#191919" font-weight="600" >ingester.py</text><text x="160.0" y="72.2" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >COPY every 1 s</text><rect x="115" y="140" width="90" height="42" rx="4" fill="#fff" stroke="#8aa4bf"/><text x="160.0" y="158.8" font-size="9" text-anchor="middle" fill="#191919" font-weight="600" >load_reference.py</text><text x="160.0" y="169.2" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >CSV and /buses</text><rect x="231" y="40" width="90" height="48" rx="4" fill="#fff" stroke="#8aa4bf"/><text x="276.0" y="56.5" font-size="9" text-anchor="middle" fill="#191919" font-weight="600" >raw tables</text><text x="276.0" y="67.0" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >position, status,</text><text x="276.0" y="77.5" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >load audit</text><rect x="231" y="140" width="90" height="42" rx="4" fill="#fff" stroke="#8aa4bf"/><text x="276.0" y="158.8" font-size="9" text-anchor="middle" fill="#191919" font-weight="600" >raw staging</text><text x="276.0" y="169.2" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >as text</text><rect x="347" y="28" width="108" height="36" rx="4" fill="#fff" stroke="#8aa4bf"/><text x="401.0" y="43.8" font-size="9" text-anchor="middle" fill="#191919" font-weight="600" >silver.position</text><text x="401.0" y="54.2" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >clean, simulated time</text><rect x="347" y="78" width="108" height="36" rx="4" fill="#fff" stroke="#8aa4bf"/><text x="401.0" y="93.8" font-size="9" text-anchor="middle" fill="#191919" font-weight="600" >dq.rejected_position</text><text x="401.0" y="104.2" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >bad rows and why</text><rect x="347" y="140" width="108" height="42" rx="4" fill="#fff" stroke="#8aa4bf"/><text x="401.0" y="158.8" font-size="9" text-anchor="middle" fill="#191919" font-weight="600" >ref (3NF)</text><text x="401.0" y="169.2" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >plans, buses, zones</text><rect x="477" y="28" width="98" height="36" rx="4" fill="#fff" stroke="#8aa4bf"/><text x="526.0" y="43.8" font-size="9" text-anchor="middle" fill="#191919" font-weight="600" >mob.bus_run</text><text x="526.0" y="54.2" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >bus trajectories</text><rect x="477" y="140" width="98" height="42" rx="4" fill="#fff" stroke="#8aa4bf"/><text x="526.0" y="158.8" font-size="9" text-anchor="middle" fill="#191919" font-weight="600" >mob.zone_visit</text><text x="526.0" y="169.2" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >enter, exit, dwell</text><rect x="601" y="78" width="74" height="48" rx="4" fill="#fff" stroke="#8aa4bf"/><text x="638.0" y="94.5" font-size="9" text-anchor="middle" fill="#191919" font-weight="600" >dw views</text><text x="638.0" y="105.0" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >bus and plan</text><text x="638.0" y="115.5" font-size="7.8" text-anchor="middle" fill="#5c6670" font-weight="400" >speed</text><path d="M89 64 H114" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/><path d="M89 161 H114" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/><path d="M205 64 H230" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/><path d="M205 161 H230" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/><path d="M47 88 V114 H160 V139" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/><path d="M321 58 H334 V46 H346" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/><path d="M321 70 H334 V96 H346" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/><path d="M321 161 H346" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/><path d="M455 46 H476" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/><path d="M526 64 V139" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/><path d="M455 161 H476" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/><path d="M575 46 H588 V95 H600" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/><path d="M575 161 H588 V109 H600" fill="none" stroke="#5c6670" stroke-width="1.1" marker-end="url(#ar)"/></svg></figure>
 <ul>
-  <li><b>3NF.</b> Every non-key column depends only on its table's key. The plan stores its office, not its company,
-  because the company follows from the office (an office number alone is not unique: two companies have office 132,
-  hence the key <code>(company_id, office_number)</code>). A carrier's name is stored once in <code>carrier</code>.</li>
-  <li><b>Shared zones.</b> Parking areas, pickup points, gates and drop-off areas are used by many plans. They are stored
-  once in <code>zone</code> (36 zones for 284 plan–zone links); <code>plan_zone</code> says which zone plays which role in a plan.</li>
-  <li><b>Geometry.</b> Kept in WGS84 as delivered and transformed <i>once</i> into stored, generated EPSG:32637 columns
-  (<code>key_point_utm</code>, <code>geom_utm</code>) with a GiST index, so every distance is in meters and no query
-  transforms large polygons again.</li>
-  <li><b>Constraints.</b> Primary and foreign keys everywhere; <code>NOT NULL</code> on required fields; <code>UNIQUE</code>
-  on natural keys (plate, names, <code>(plan_id, bus_index)</code>); <code>CHECK</code> on value ranges, zone kinds and
-  roles. <code>bus_plan</code> has <code>b_id</code> as its key: one plan per bus. In <code>silver.position</code>,
-  <code>UNIQUE (b_id, run_no, sim_ts)</code> guarantees the strictly increasing timestamps that trajectories need.</li>
-  <li><b>Two companies per bus.</b> For 61 of the 2,090 buses the company in <code>buses.csv</code> differs from the company
-  that owns the bus's plan. Both are kept: <code>bus.company_id</code> is the service company from the CSV, and the plan's
-  company follows from <code>bus_plan → plan → office</code>. Our analysis groups by the plan.</li>
+<li><b>Ingestion is streaming.</b> The ingester keeps a connection open and writes new records every second.</li>
+<li><b>Transformation is batch.</b> Each step is one SQL file that rebuilds its tables from the layer before it, so we can run it again at any time.</li>
+<li><b>Raw records are never deleted.</b> If we improve a cleaning rule, we apply it again to the full history.</li>
 </ul>
 
-<h2>4. Data quality (Milestone 2.2–2.4)</h2>
-<p><code>sql/transform/20_silver.sql</code> puts every raw row with its run and simulated time in a staging table and then
-applies the rules in order, one SQL statement each; a row gets the first rule that catches it, and the file checks at the
-end that raw rows = accepted + rejected. Of the 153,940 raw rows, <b>149,284 (97.0 %) were accepted and 4,656
-rejected</b>. <code>m2_dq_report.sql</code> compares them with the faults the simulator logged: <b>all received faults of 7 of
-the 8 types were rejected, and 313 of the 314 GPS jumps. 3 of the 4,656 rejected rows are false positives</b>: good points
-right next to a real jump. As an independent check we ran the same rules, unchanged, on another company with other random
-seeds (15,976 records): every fault was caught, with no false positives
-(<code>docs/results/independent_dq_check.txt</code>).</p>
-<table>
-<tr><th>Rule (in order)</th><th>How it is detected</th><th class="n">Rejected</th><th>Injected fault</th><th class="n">Received / caught</th></tr>
-<tr><td><code>missing_field</code></td><td><code>bId, st, dt, lt, ln</code> or <code>sp</code> NULL</td><td class="n">300</td><td>null_field</td><td class="n">295 / 295</td></tr>
-<tr><td><code>unknown_bus</code></td><td><code>bId</code> not in <code>GET /buses</code></td><td class="n">175</td><td>unknown_bus</td><td class="n">174 / 174</td></tr>
-<tr><td><code>zero_position</code></td><td><code>lt = 0 AND ln = 0</code></td><td class="n">160</td><td>zero_island</td><td class="n">158 / 158</td></tr>
-<tr><td><code>out_of_range</code></td><td>outside lat 20.5–22.5 / lon 38.5–41.5, <code>sp</code> ∉ 0–250, <code>ang</code> ∉ 0–359</td><td class="n">0</td><td>—</td><td class="n">—</td></tr>
-<tr><td><code>duplicate</code>, <code>duplicate_bus_dt</code></td><td>2nd copy of identical record / of the same <code>(bId, dt)</code></td><td class="n">1,539</td><td>duplicate</td><td class="n">1,547 / 1,547</td></tr>
-<tr><td><code>clock_skew</code></td><td>bus's <i>median</i> <code>st − dt</code> in the run &gt; 30 s from the normal 0.5 s</td><td class="n">368</td><td>clock_skew (5 buses)</td><td class="n">5 / 5</td></tr>
-<tr><td><code>no_run</code></td><td><code>dt</code> before the first <code>windowStart</code></td><td class="n">0</td><td>—</td><td class="n">—</td></tr>
-<tr><td><code>late</code></td><td><code>st − dt</code> &gt; 30 s above normal</td><td class="n">295</td><td>late</td><td class="n">298 / 298</td></tr>
-<tr><td><code>out_of_order</code></td><td>&gt; 5 s above normal, or arrived after a newer report of the bus</td><td class="n">1,508</td><td>out_of_order</td><td class="n">1,516 / 1,516</td></tr>
-<tr><td><code>impossible_jump</code></td><td><code>LAG</code>/<code>LEAD</code> + <code>ST_DistanceSphere</code>: &gt; 150 km/h and a 3 km detour</td><td class="n">311</td><td>gps_jump</td><td class="n">314 / 313</td></tr>
+<h2>2. Ingestion</h2>
+<p><code>ingest/ingester.py</code> is one simple loop. It reads a frame, turns each position into a row, and keeps the rows in memory.
+Every second (or at 2,000 rows) it writes them as one batch with <code>COPY</code>.</p>
+<ul>
+<li><b>Nothing is judged here.</b> The original JSON of every record is kept in <code>payload</code>. Bad values are checked later in SQL.</li>
+<li><b>Every batch is audited.</b> Its row in <code>raw.load_audit</code> is written in the same transaction, so the two always agree.</li>
+<li><b>Connection problems are handled.</b> After a disconnect it waits 1, 2, 4 … up to 60 seconds, logs it and reconnects. If the database is down, the rows wait in memory.</li>
+<li><b>It stops by itself</b> when <code>/status</code> says the run is finished and no record has arrived for 330 seconds.</li>
+</ul>
+<h3>What we measured</h3>
+<table class="keep">
+<thead><tr><th style="width:24%">Check</th><th>Result</th></tr></thead>
+<tr><td>Whole feed captured</td><td><b>153,940</b> records sent by the simulator = 153,940 received = 153,940 stored</td></tr>
+<tr><td>Batches</td><td>1,028 batches, 150 rows on average, one every 1.18 seconds; every row belongs to an audited batch</td></tr>
+<tr><td>Unattended run</td><td>from the first record to the end of the run, with no disconnect and no error</td></tr>
+<tr><td>Outage test<br>(separate run)</td><td>Database off twice for 20 s: nothing lost. Simulator frozen for 45 s: the ingester reconnected, but the 42 records sent
+in that time were lost, because the feed has no replay</td></tr>
 </table>
-<p class="note">A record can carry two faults; it is counted under the first rule that catches it, so rejected counts and
-fault counts differ slightly (e.g. a jump on a clock-skewed bus is rejected as <code>clock_skew</code>).</p>
-<p class="note">Details, thresholds and the comparison per fault type: <code>docs/dq_report.pdf</code>.</p>
+<figure><svg viewBox="0 0 680 150" role="img" aria-label="Records received per minute against the expected number" xmlns="http://www.w3.org/2000/svg"><path d="M44 128.0 H670" stroke="#b9c4cf" stroke-width="1"/><text x="39.0" y="131.0" font-size="8" text-anchor="end" fill="#5c6670" font-weight="400" >0</text><path d="M44 106.8 H670" stroke="#dfe4e9" stroke-width="1"/><text x="39.0" y="109.8" font-size="8" text-anchor="end" fill="#5c6670" font-weight="400" >5,000</text><path d="M44 85.6 H670" stroke="#dfe4e9" stroke-width="1"/><text x="39.0" y="88.6" font-size="8" text-anchor="end" fill="#5c6670" font-weight="400" >10,000</text><path d="M44 64.4 H670" stroke="#dfe4e9" stroke-width="1"/><text x="39.0" y="67.4" font-size="8" text-anchor="end" fill="#5c6670" font-weight="400" >15,000</text><path d="M44 43.2 H670" stroke="#dfe4e9" stroke-width="1"/><text x="39.0" y="46.2" font-size="8" text-anchor="end" fill="#5c6670" font-weight="400" >20,000</text><path d="M44 22.0 H670" stroke="#dfe4e9" stroke-width="1"/><text x="39.0" y="25.0" font-size="8" text-anchor="end" fill="#5c6670" font-weight="400" >25,000</text><text x="44.0" y="142.0" font-size="8" text-anchor="middle" fill="#5c6670" font-weight="400" >17:23</text><text x="133.4" y="142.0" font-size="8" text-anchor="middle" fill="#5c6670" font-weight="400" >17:26</text><text x="222.9" y="142.0" font-size="8" text-anchor="middle" fill="#5c6670" font-weight="400" >17:29</text><text x="312.3" y="142.0" font-size="8" text-anchor="middle" fill="#5c6670" font-weight="400" >17:32</text><text x="401.7" y="142.0" font-size="8" text-anchor="middle" fill="#5c6670" font-weight="400" >17:35</text><text x="491.1" y="142.0" font-size="8" text-anchor="middle" fill="#5c6670" font-weight="400" >17:38</text><text x="580.6" y="142.0" font-size="8" text-anchor="middle" fill="#5c6670" font-weight="400" >17:41</text><text x="670.0" y="142.0" font-size="8" text-anchor="middle" fill="#5c6670" font-weight="400" >17:44</text><path d="M44.0 128.0 L73.8 58.8 L103.6 32.1 L133.4 30.1 L163.2 32.3 L193.0 37.1 L222.9 52.5 L252.7 75.4 L282.5 92.8 L312.3 115.0 L342.1 124.2 L371.9 125.9 L401.7 126.2 L431.5 126.3 L461.3 126.1 L491.1 125.8 L521.0 126.1 L550.8 126.4 L580.6 127.0 L610.4 127.5 L640.2 127.9 L670.0 128.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/><path d="M44.0 128.0 L73.8 91.0 L103.6 42.1 L133.4 31.3 L163.2 30.3 L193.0 34.8 L222.9 44.2 L252.7 63.8 L282.5 84.5 L312.3 104.1 L342.1 119.0 L371.9 125.4 L401.7 126.0 L431.5 126.2 L461.3 126.1 L491.1 126.0 L521.0 126.0 L550.8 126.3 L580.6 126.8 L610.4 127.3 L640.2 127.7 L670.0 128.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/><path d="M44 8 h14" stroke="#257de0" stroke-width="2.5"/><text x="62.0" y="11.0" font-size="8.5" text-anchor="start" fill="#191919" font-weight="400" >Records received</text><path d="M154 8 h14" stroke="#f47230" stroke-width="2.5"/><text x="172.0" y="11.0" font-size="8.5" text-anchor="start" fill="#191919" font-weight="400" >Expected (active buses ÷ 5 per second)</text></svg>
+<figcaption><b>Figure 1. Records per minute, received and expected (UTC).</b> With the most buses active (1,924), we received 22,817 records in
+a minute; <code>activeBuses / 5</code> per second gives 23,088 (ratio 0.99). The lines differ while the fleet grows or shrinks, because we know the
+number of active buses only once per minute.</figcaption></figure>
 
-<h2>5. Trajectories and zone events (Milestone 3)</h2>
-<p><b>Trajectories.</b> <code>mob.bus_run</code> holds one <code>tgeompoint</code> per bus and run, built from
-<code>silver.position</code> in simulated time and transformed to EPSG:32637 (meters). We split a trajectory with
-<code>tgeompointSeqSetGaps(…, interval '5 minutes')</code>: a straight line across a long silence would cut corners and
-invent distance, speed and zone visits. A bus reports every 5 s wall clock on average, i.e. every 50 s simulated:
-in our run the median gap between accepted reports is 50 s and 99.9 % of the gaps are below 180 s, so 5 minutes is far
-above normal jitter. Only 49 gaps were longer (tracker drop-outs, up to 1,360 s); they split 49 of the 2,039
-trajectories (2,088 sequences). 2,039 trajectories = 2,090 buses − 46 that never reported (no-shows) − 5 whose clock was
-skewed. The distance driven during a drop-out is unknown, so it is not counted for these 49 buses.</p>
-<p><b>Zone events.</b> A zone is its polygon plus a 50 m disc round the key point where buses stop (the pickup point, the
-gate point, or the middle of the area; some of these points lie up to 230 m outside their polygon). Each bus is
-joined only to its own plan's zones; <code>whenTrue(tIntersects(traj, ST_Buffer(zone, 30)))</code> gives the periods
-inside (30 m GPS margin, as in the handout), and <code>spans</code>, <code>lower</code> and <code>upper</code> give one row per
-visit with enter, exit and dwell.</p>
-<table>
-<tr><th>Role in the bus's plan</th><th>pickup</th><th>entrance</th><th>dropoff</th><th>parking (get and set)*</th></tr>
-<tr><td>Buses with a visit / buses with this role</td><td>2,018 / 2,039</td><td>1,937 / 1,968**</td><td>2,010 / 2,039</td><td>1,568 / 2,039</td></tr>
-<tr><td>Average dwell per bus (min, simulated)</td><td>2.5</td><td>4.3</td><td>2.8</td><td>2.4</td></tr>
-</table>
-<p class="note">* In every plan both roles are the same zone, so the dwell is departure and return together. ** One plan (71 buses) has no gate.</p>
-<p><b>Why some visits are missing.</b> At the pickup, gate and drop-off, 98.7 % of the expected visits are found (5,965 of
-6,046). <code>31_zone_events.sql</code> gives each of the 81 missing ones the first reason that applies: 38 belong to buses with
-a tracker drop-out of more than 5 minutes (we split the trajectory there and do not invent a visit), 17 to buses that used
-the gate of another plan (a real deviation), 17 to buses that came within 500 m, but whose short stop fell between two
-reports, and 9 to buses whose reports stopped before the drop-off. <b>Parking is different:</b> 471 buses have no parking
-visit, almost all at one parking, الجامعة الجديد. The simulator starts to track a bus when it drives away, and its first
-report comes on average 50 simulated seconds later. At about 50 km/h the bus is then up to 700 m away; all 471 buses were
-seen within 704 m of their parking, but not inside it. A wider zone would count buses that only drive past, so we report
-these visits as not observed. The view <code>mob.bus_role</code> has one row for every bus and every role of its plan, with the
-number of visits, the dwell and the nearest distance, so no bus is left out silently.</p>
+<h2>3. Schema decisions</h2>
+<figure><svg viewBox="0 0 680 199" role="img" aria-label="ER diagram of the ref schema" xmlns="http://www.w3.org/2000/svg"><path d="M40 58 V104" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M36 62 H44" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M35 104 L40 96 L45 104" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M199.0 46 V80 H84 V104" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M195.0 50 H203.0" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M79 104 L84 96 L89 104" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M312 58 V104" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M308 62 H316" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M307 104 L312 96 L317 104" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M481.0 46 V72 H360 V104" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M477.0 50 H485.0" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M355 104 L360 96 L365 104" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M622.0 46 V84 H384 V104" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M618.0 50 H626.0" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M379 104 L384 96 L389 104" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M257 24 H282" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M261 20 V28" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M282 19 L274 24 L282 29" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M116 136 H141" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M120 132 V140" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M137 132 V140" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M257 136 H282" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M257 131 L265 136 L257 141" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M278 132 V140" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M398 136 H423" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M402 132 V140" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M423 131 L415 136 L423 141" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M539 136 H564" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M539 131 L547 136 L539 141" fill="none" stroke="#5c6670" stroke-width="1"/><path d="M560 132 V140" fill="none" stroke="#5c6670" stroke-width="1"/><rect x="0.5" y="0.5" width="115" height="57" rx="3" fill="#fff" stroke="#8aa4bf"/><path d="M0.5 17 V3.5 a3 3 0 0 1 3 -3 H112.5 a3 3 0 0 1 3 3 V17 z" fill="#e3ecf5" stroke="#8aa4bf"/><text x="58.0" y="12.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >carrier</text><text x="5.0" y="27.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >PK</text><text x="19.0" y="27.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >carrier_id</text><text x="5.0" y="39.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >UK</text><text x="19.0" y="39.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >carrier_code</text><text x="5.0" y="51.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >UK</text><text x="19.0" y="51.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >carrier_name</text><rect x="141.5" y="0.5" width="115" height="45" rx="3" fill="#fff" stroke="#8aa4bf"/><path d="M141.5 17 V3.5 a3 3 0 0 1 3 -3 H253.5 a3 3 0 0 1 3 3 V17 z" fill="#e3ecf5" stroke="#8aa4bf"/><text x="199.0" y="12.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >company</text><text x="146.0" y="27.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >PK</text><text x="160.0" y="27.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >company_id</text><text x="146.0" y="39.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >UK</text><text x="160.0" y="39.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >company_name</text><rect x="282.5" y="0.5" width="115" height="57" rx="3" fill="#fff" stroke="#8aa4bf"/><path d="M282.5 17 V3.5 a3 3 0 0 1 3 -3 H394.5 a3 3 0 0 1 3 3 V17 z" fill="#e3ecf5" stroke="#8aa4bf"/><text x="340.0" y="12.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >office</text><text x="287.0" y="27.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >PK</text><text x="301.0" y="27.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >office_id</text><text x="287.0" y="39.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >FK</text><text x="301.0" y="39.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >company_id</text><text x="301.0" y="51.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >office_number</text><rect x="423.5" y="0.5" width="115" height="45" rx="3" fill="#fff" stroke="#8aa4bf"/><path d="M423.5 17 V3.5 a3 3 0 0 1 3 -3 H535.5 a3 3 0 0 1 3 3 V17 z" fill="#e3ecf5" stroke="#8aa4bf"/><text x="481.0" y="12.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >plan_type</text><text x="428.0" y="27.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >PK</text><text x="442.0" y="27.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >plan_type_id</text><text x="428.0" y="39.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >UK</text><text x="442.0" y="39.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >plan_type_name</text><rect x="564.5" y="0.5" width="115" height="45" rx="3" fill="#fff" stroke="#8aa4bf"/><path d="M564.5 17 V3.5 a3 3 0 0 1 3 -3 H676.5 a3 3 0 0 1 3 3 V17 z" fill="#e3ecf5" stroke="#8aa4bf"/><text x="622.0" y="12.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >transport_type</text><text x="569.0" y="27.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >PK</text><text x="583.0" y="27.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >transport_type_id</text><text x="569.0" y="39.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >UK</text><text x="583.0" y="39.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >transport_type_name</text><rect x="0.5" y="104.5" width="115" height="81" rx="3" fill="#fff" stroke="#8aa4bf"/><path d="M0.5 121 V107.5 a3 3 0 0 1 3 -3 H112.5 a3 3 0 0 1 3 3 V121 z" fill="#e3ecf5" stroke="#8aa4bf"/><text x="58.0" y="116.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >bus</text><text x="5.0" y="131.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >PK</text><text x="19.0" y="131.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >b_id</text><text x="5.0" y="143.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >UK</text><text x="19.0" y="143.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >plate</text><text x="5.0" y="155.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >FK</text><text x="19.0" y="155.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >carrier_id</text><text x="5.0" y="167.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >FK</text><text x="19.0" y="167.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >company_id</text><text x="19.0" y="179.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >category, seats</text><rect x="141.5" y="104.5" width="115" height="57" rx="3" fill="#fff" stroke="#8aa4bf"/><path d="M141.5 121 V107.5 a3 3 0 0 1 3 -3 H253.5 a3 3 0 0 1 3 3 V121 z" fill="#e3ecf5" stroke="#8aa4bf"/><text x="199.0" y="116.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >bus_plan</text><text x="146.0" y="131.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >PK</text><text x="160.0" y="131.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >b_id (FK)</text><text x="146.0" y="143.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >FK</text><text x="160.0" y="143.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >plan_id</text><text x="160.0" y="155.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >bus_index</text><rect x="282.5" y="104.5" width="115" height="93" rx="3" fill="#fff" stroke="#8aa4bf"/><path d="M282.5 121 V107.5 a3 3 0 0 1 3 -3 H394.5 a3 3 0 0 1 3 3 V121 z" fill="#e3ecf5" stroke="#8aa4bf"/><text x="340.0" y="116.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >plan</text><text x="287.0" y="131.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >PK</text><text x="301.0" y="131.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >plan_id</text><text x="287.0" y="143.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >FK</text><text x="301.0" y="143.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >office_id</text><text x="287.0" y="155.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >FK</text><text x="301.0" y="155.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >plan_type_id</text><text x="287.0" y="167.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >FK</text><text x="301.0" y="167.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >transport_type_id</text><text x="301.0" y="179.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >buses, pilgrims, times</text><text x="301.0" y="191.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >approved path</text><rect x="423.5" y="104.5" width="115" height="57" rx="3" fill="#fff" stroke="#8aa4bf"/><path d="M423.5 121 V107.5 a3 3 0 0 1 3 -3 H535.5 a3 3 0 0 1 3 3 V121 z" fill="#e3ecf5" stroke="#8aa4bf"/><text x="481.0" y="116.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >plan_zone</text><text x="428.0" y="131.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >PK</text><text x="442.0" y="131.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >plan_id (FK)</text><text x="428.0" y="143.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >PK</text><text x="442.0" y="143.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >role</text><text x="428.0" y="155.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >FK</text><text x="442.0" y="155.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >zone_id</text><rect x="564.5" y="104.5" width="115" height="69" rx="3" fill="#fff" stroke="#8aa4bf"/><path d="M564.5 121 V107.5 a3 3 0 0 1 3 -3 H676.5 a3 3 0 0 1 3 3 V121 z" fill="#e3ecf5" stroke="#8aa4bf"/><text x="622.0" y="116.0" font-size="9" text-anchor="middle" fill="#1f4a75" font-weight="600" >zone</text><text x="569.0" y="131.0" font-size="7" text-anchor="start" fill="#5c6670" font-weight="600" >PK</text><text x="583.0" y="131.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >zone_id</text><text x="583.0" y="143.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >zone_kind, name</text><text x="583.0" y="155.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >area, key_point</text><text x="583.0" y="167.0" font-size="8.2" text-anchor="start" fill="#191919" font-weight="400" >geom_utm (meters)</text></svg>
+<figcaption><b>Figure 2. The reference model (schema <code>ref</code>).</b> The forked end of a line means “many”. Main columns only; the full diagram, with all
+tables, is in <code>docs/er_diagram.md</code>.</figcaption></figure>
+<ul>
+<li><b>3NF: each fact is stored once.</b> A plan stores its office but not its company, because the office already tells us the company.</li>
+<li><b>Office key.</b> Two companies both have an office number 132, so an office is identified by company and number together.</li>
+<li><b>Shared zones.</b> Many plans use the same parking, gate or drop-off. We store 36 zones once, and <code>plan_zone</code> links them to the plans (284 links).</li>
+<li><b>Meters.</b> Zone shapes are converted once to EPSG:32637 and stored, so distances are in meters and queries stay fast.</li>
+<li><b>Constraints protect the data.</b> We use primary keys, foreign keys, <code>NOT NULL</code>, <code>UNIQUE</code> and <code>CHECK</code>.
+<code>UNIQUE (b_id, run_no, sim_ts)</code> gives the strictly increasing times that trajectories need.</li>
+<li><b>One surprise in the data.</b> For 61 buses, the company in <code>buses.csv</code> is not the company of their plan. We keep both and group our analysis by plan.</li>
+</ul>
 
-<h2>6. Question 1 — bus speed (Milestone 4.1)</h2>
-<p><code>dw.bus_speed</code> is one view on <code>mob.bus_run</code>: distance <code>length(traj)</code> and time-weighted
-average speed <code>twAvg(speed(traj))</code> per bus, in simulated time (stops included). <code>dw.plan_speed</code>
-averages them per plan, and <code>dw.bus_time</code> splits each bus's time into its zone visits and the time within
-1.5 km of its plan's gate (the radius in which the simulator lets buses queue). All 2,039 buses have a speed
-(12.5–62.7 km/h, 30.8 km on average). <b>The five slowest plans</b> are all تصعيد تروية plans of شركة أ; three of them use the
-gate مدخل كوبري الجامعة الأول:</p>
-<table>
-<tr><th>Plan</th><th>Gate</th><th class="n">Buses</th><th class="n">km/h</th><th class="n">km</th><th class="n">Tracked min</th><th class="n">Near gate min (%)</th><th class="n">Parking</th><th class="n">Pickup</th><th class="n">Gate zone</th><th class="n">Drop-off</th></tr>
-<tr><td>3fd4851c</td><td>مدخل كوبري الجامعة الأول</td><td class="n">18</td><td class="n">16.1</td><td class="n">15.0</td><td class="n">56.1</td><td class="n">37.0 (66 %)</td><td class="n">4.2</td><td class="n">3.9</td><td class="n">7.8</td><td class="n">1.4</td></tr>
-<tr><td>8a8d01e9</td><td>مدخل كوبري الجامعة الأول</td><td class="n">22</td><td class="n">17.0</td><td class="n">15.3</td><td class="n">55.2</td><td class="n">36.2 (66 %)</td><td class="n">4.1</td><td class="n">3.7</td><td class="n">7.4</td><td class="n">1.4</td></tr>
-<tr><td>b353a07d</td><td>مدخل كوبري الجامعة الأول</td><td class="n">21</td><td class="n">17.6</td><td class="n">15.4</td><td class="n">55.3</td><td class="n">35.8 (65 %)</td><td class="n">4.1</td><td class="n">3.7</td><td class="n">7.3</td><td class="n">1.5</td></tr>
-<tr><td>f43c4008</td><td>مدخل مواقف حجاج البر</td><td class="n">30</td><td class="n">20.4</td><td class="n">18.6</td><td class="n">54.9</td><td class="n">30.6 (56 %)</td><td class="n">0.0</td><td class="n">2.8</td><td class="n">5.6</td><td class="n">4.2</td></tr>
-<tr><td>ca9818c7</td><td>مدخل كوبري عرفات الثاني</td><td class="n">31</td><td class="n">21.7</td><td class="n">14.8</td><td class="n">42.0</td><td class="n">23.1 (55 %)</td><td class="n">0.0</td><td class="n">3.0</td><td class="n">5.3</td><td class="n">1.0</td></tr>
-<tr class="hl"><td>All 57 plans</td><td></td><td class="n">2,039</td><td class="n">32.4</td><td class="n">34.4</td><td class="n">63.3</td><td class="n">25.6 (41 %)</td><td class="n">2.2</td><td class="n">2.2</td><td class="n">3.8</td><td class="n">2.3</td></tr>
+<h2 class="page">4. Data quality</h2>
+<p>Each rule in <code>20_silver.sql</code> is one SQL statement. A record is rejected by the first rule that catches it; the rest go to
+<code>silver.position</code>. Of 153,940 records, <b>149,284 (97 %) were accepted and 4,656 (3 %) rejected</b>. We then compared the rejected
+records with the simulator's own log of the faults it injected:</p>
+<table class="keep">
+<thead><tr><th>Fault</th><th>How we detect it</th><th class="n">Received</th><th class="n">Caught</th></tr></thead>
+<tr><td>Missing field</td><td>a required value is empty</td><td class="n">295</td><td class="n">295</td></tr>
+<tr><td>Unknown bus</td><td>the bus id is not in <code>/buses</code></td><td class="n">174</td><td class="n">174</td></tr>
+<tr><td>Position (0, 0)</td><td>latitude and longitude are both 0</td><td class="n">158</td><td class="n">158</td></tr>
+<tr><td>Duplicate</td><td>the same bus and device time arrived before</td><td class="n">1,547</td><td class="n">1,547</td></tr>
+<tr><td>Skewed clock</td><td>the <i>median</i> delay of the bus is more than 30 s away from normal</td><td class="n">5 buses</td><td class="n">5 buses</td></tr>
+<tr><td>Late</td><td>the record arrived more than 30 s later than normal</td><td class="n">298</td><td class="n">298</td></tr>
+<tr><td>Out of order</td><td>more than 5 s later than normal, or after a newer record of the same bus</td><td class="n">1,516</td><td class="n">1,516</td></tr>
+<tr><td>GPS jump</td><td>faster than 150 km/h <i>and</i> a detour of more than 3 km</td><td class="n">314</td><td class="n">313</td></tr>
 </table>
-<p class="note">Simulated minutes, averaged per bus. Parking is departure and return together (0.0: not observed, see section 5).</p>
-<p><b>Why they are slow.</b> Their buses spend <b>55–66 % of their time within 1.5 km of the gate</b>, against 41 % for all plans,
-and 5–8 minutes in the gate zone itself, against 3.8. Near these three gates buses drive <b>9–12 km/h, and 42–47 km/h
-elsewhere</b>. Their trips are also short (15–19 km, against 34 km), so the same queue weighs more in the average. The pickup and
-drop-off take only 1–4 minutes each: the buses are slow because they queue at the gate, not because of loading. In these
-five plans the pickup point is at the gate itself, so the pickup minutes are also part of the gate zone and near-gate minutes;
-without them, the buses still spend 20–33 minutes near the gate. The
-fastest plans use مدخل طريق الهدا - شارع صاد, where only 52 buses pass: 49.1 km/h on average, and 34 km/h even near the gate.</p>
+<ul>
+<li><b>Two faults dominate.</b> Duplicates and out-of-order records are about two thirds of all rejected records.</li>
+<li><b>Only 3 of the 4,656 rejected records were good.</b> All three are next to a real GPS jump.</li>
+<li><b>The rules also work on other data.</b> On another company with other random seeds (15,976 records), they caught every fault with no false positives.</li>
+</ul>
+<p class="note">Out-of-range coordinates are also checked; this run had none. The thresholds are explained in <code>docs/dq_report.pdf</code>.</p>
 
-<h2>7. Question 2 — indexes and query performance (Milestone 4.2)</h2>
-<p><code>sql/analytics/q2_index_performance.sql</code> works in one transaction that is rolled back at the end. It drops
-the two indexes that exist on <code>silver.position</code> (the primary key and the <code>UNIQUE (b_id, run_no, sim_ts)</code>
-constraint, which would serve query 1), runs each query with <code>EXPLAIN (ANALYZE, BUFFERS)</code> once to warm the
-cache and five more times (median), builds the index (time and <code>pg_relation_size</code>), and measures the same
-query again. Data: 149,284 rows in <code>silver.position</code> (2,448 pages, 19 MB).</p>
-<table>
-<tr><th>Query</th><th>Index</th><th>Plan without → with</th><th class="n">ms without → with</th><th class="n">Buffers</th><th class="n">Build ms / size</th></tr>
-<tr><td>1. one bus, one run, ordered by time</td><td>B-tree <code>(b_id, run_no, sim_ts)</code></td><td>Seq Scan → Bitmap Heap Scan</td><td class="n">7.37 → 0.13</td><td class="n">2,448 → 127</td><td class="n">80 / 5.9 MB</td></tr>
-<tr><td>2. buses within 200 m of a gate</td><td>GiST on <code>ST_Transform(geom, 32637)</code></td><td>Seq Scan → Bitmap Heap Scan (both parallel)</td><td class="n">182.8 → 25.5</td><td class="n">2,848 → 1,840</td><td class="n">397 / 6.1 MB</td></tr>
-<tr><td>3. reports above 5 km/h per bus</td><td>B-tree <code>(sp)</code></td><td>Seq Scan → Seq Scan (not used)</td><td class="n">39.6 → 40.0</td><td class="n">2,448 → 2,448</td><td class="n">93 / 3.3 MB</td></tr>
+<h2>5. Trajectories and zone visits</h2>
+<p><b>Trajectories.</b> <code>mob.bus_run</code> has one MobilityDB trajectory per bus and run, in simulated time and in meters. There are 2,039:
+the 2,090 buses without the 46 that never reported and the 5 with a skewed clock.</p>
+<p><b>Why we split at 5 minutes.</b> Without a split, a silent tracker would give a straight line that the bus never drove. Reports normally come
+50 simulated seconds apart, and 99.9 % of the gaps are under 3 minutes. So a gap of more than 5 minutes is a real tracker drop-out. This
+happened 49 times.</p>
+<p><b>Zone visits.</b> A zone is the plan's polygon plus a 50 m circle around the point where buses stop, because some of these points are
+outside their polygon. A bus is inside when it is within 30 m of the zone. Each period inside becomes one visit with an enter time, an exit time and a dwell.</p>
+<table class="keep">
+<thead><tr><th>Zone in the bus's plan</th><th class="n">Pickup</th><th class="n">Gate</th><th class="n">Drop-off</th><th class="n">Parking</th></tr></thead>
+<tr><td>Buses that should visit it</td><td class="n">2,039</td><td class="n">1,968</td><td class="n">2,039</td><td class="n">2,039</td></tr>
+<tr><td>Buses with a visit</td><td class="n">2,018 (99.0 %)</td><td class="n">1,937 (98.4 %)</td><td class="n">2,010 (98.6 %)</td><td class="n">1,568 (76.9 %)</td></tr>
+<tr><td>Average dwell (simulated minutes)</td><td class="n">2.5</td><td class="n">4.3</td><td class="n">2.8</td><td class="n">2.4</td></tr>
 </table>
-<p><b>Trade-off.</b> The first index makes its query 57× faster, because it turns a full read into a lookup of a few pages. The
-second makes its query 7× faster; it still reads many pages, because buses queue at this gate and many reports really are
-within 200 m. The third is never used: 95.7 % of the rows have <code>sp &gt; 5</code>, so reading the whole table is cheaper than
-following the index; it would only pay off for a selective filter such as <code>sp = 0</code>. Every index also costs on
-writes: inserting all 149,284 rows took 84 ms without indexes and 1,516 ms with the three (18× slower), and together they
-take 15 MB next to a 19 MB table. We would keep the first two (the B-tree already exists as our <code>UNIQUE</code>
-constraint) and drop the third.</p>
+<p class="note">One plan (71 buses) has no gate. In every plan, the buses leave from and return to the same parking, so both are counted together.</p>
+<p><b>Why 81 pickup, gate and drop-off visits are missing:</b> 38 belong to buses with a tracker drop-out, 17 to buses that used the gate of
+another plan, 17 were short stops between two reports, and 9 belong to buses that stopped reporting too early.</p>
+<p><b>Why parking is lower:</b> the simulator starts tracking a bus when it drives away, and the first report comes about 50 simulated seconds later.
+By then the bus can be 700 m away. Almost all of the 471 missing visits are at one parking, <bdi>الجامعة الجديد</bdi>. We did not make
+the zone bigger, because it would also count buses that only drive past.</p>
+
+<h2 class="page">6. Question 1: bus speed</h2>
+<p>The view <code>dw.bus_speed</code> gives the distance and average speed of every bus, stops included. Buses drove 30.8 km on average,
+at 30.4 km/h (from 12.5 to 62.7 km/h). <code>dw.plan_speed</code> gives the average of each plan:</p>
+<figure><svg viewBox="0 0 680 150" role="img" aria-label="Average speed of each of the 57 plans in km/h, slowest first" xmlns="http://www.w3.org/2000/svg"><path d="M30 136.0 H594" stroke="#b9c4cf" stroke-width="1"/><text x="25.0" y="139.0" font-size="8" text-anchor="end" fill="#5c6670" font-weight="400" >0</text><path d="M30 98.7 H594" stroke="#dfe4e9" stroke-width="1"/><text x="25.0" y="101.7" font-size="8" text-anchor="end" fill="#5c6670" font-weight="400" >20</text><path d="M30 61.3 H594" stroke="#dfe4e9" stroke-width="1"/><text x="25.0" y="64.3" font-size="8" text-anchor="end" fill="#5c6670" font-weight="400" >40</text><path d="M30 24.0 H594" stroke="#dfe4e9" stroke-width="1"/><text x="25.0" y="27.0" font-size="8" text-anchor="end" fill="#5c6670" font-weight="400" >60</text><path d="M31.2 136.0 V108.4 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#257de0"/><path d="M41.1 136.0 V106.8 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#257de0"/><path d="M51.0 136.0 V105.6 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#257de0"/><path d="M60.9 136.0 V100.4 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#257de0"/><path d="M70.8 136.0 V98.0 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#257de0"/><path d="M80.7 136.0 V96.9 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M90.6 136.0 V95.2 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M100.5 136.0 V94.1 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M110.4 136.0 V93.9 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M120.3 136.0 V92.2 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M130.1 136.0 V91.5 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M140.0 136.0 V90.7 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M149.9 136.0 V90.3 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M159.8 136.0 V90.0 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M169.7 136.0 V89.2 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M179.6 136.0 V88.8 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M189.5 136.0 V87.4 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M199.4 136.0 V85.5 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M209.3 136.0 V84.9 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M219.2 136.0 V84.9 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M229.1 136.0 V84.2 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M239.0 136.0 V83.1 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M248.9 136.0 V82.5 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M258.8 136.0 V81.6 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M268.7 136.0 V80.6 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M278.6 136.0 V80.4 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M288.5 136.0 V80.3 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M298.4 136.0 V79.3 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M308.3 136.0 V79.1 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M318.1 136.0 V79.1 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M328.0 136.0 V78.6 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M337.9 136.0 V76.5 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M347.8 136.0 V76.0 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M357.7 136.0 V75.4 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M367.6 136.0 V75.4 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M377.5 136.0 V75.2 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M387.4 136.0 V73.9 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M397.3 136.0 V73.2 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M407.2 136.0 V72.6 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M417.1 136.0 V71.9 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M427.0 136.0 V70.4 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M436.9 136.0 V68.5 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M446.8 136.0 V67.9 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M456.7 136.0 V67.9 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M466.6 136.0 V67.4 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M476.5 136.0 V67.2 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M486.4 136.0 V67.0 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M496.3 136.0 V65.9 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M506.1 136.0 V65.3 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M516.0 136.0 V64.8 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M525.9 136.0 V57.5 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M535.8 136.0 V54.5 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M545.7 136.0 V50.4 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M555.6 136.0 V49.8 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M565.5 136.0 V47.6 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M575.4 136.0 V45.0 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><path d="M585.3 136.0 V38.3 q0 -2.5 2.5 -2.5 h2.5 q2.5 0 2.5 2.5 V136.0 z" fill="#b9c4cf"/><text x="35.9" y="101.9" font-size="8.5" text-anchor="middle" fill="#191919" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke">16.1</text><text x="589.1" y="31.8" font-size="8.5" text-anchor="middle" fill="#191919" font-weight="400" >53.7</text><path d="M30 75.5 H594" stroke="#5c6670" stroke-width="1.5" stroke-dasharray="6 4"/><text x="599.0" y="78.5" font-size="8.5" text-anchor="start" fill="#191919" font-weight="400" >Average 32.4 km/h</text><rect x="30" y="3" width="10" height="10" rx="2" fill="#257de0"/><text x="44.0" y="11.0" font-size="8.5" text-anchor="start" fill="#191919" font-weight="400" >Five slowest plans</text><rect x="140" y="3" width="10" height="10" rx="2" fill="#b9c4cf"/><text x="154.0" y="11.0" font-size="8.5" text-anchor="start" fill="#191919" font-weight="400" >Other 52 plans</text><text x="30.0" y="148.0" font-size="8" text-anchor="start" fill="#5c6670" font-weight="400" >One bar per plan, slowest first</text></svg>
+<figcaption><b>Figure 3. Average speed of the 57 plans (km/h).</b> This average (32.4) counts every plan equally, so it differs from the average over buses (30.4).
+The values of every bus and plan are in <code>docs/results/q1_bus_speed.txt</code>.</figcaption></figure>
+<p><b>The five slowest plans</b> are all <bdi>تصعيد تروية</bdi> plans of <bdi>شركة أ</bdi>. The table shows where their buses spent their time,
+in simulated minutes per bus:</p>
+<table class="keep">
+<thead><tr><th>Plan</th><th>Gate</th><th class="n">Buses</th><th class="n">km/h</th><th class="n">km</th><th class="n">Total<br>min</th><th class="n">Near the gate<br>(1.5 km)</th><th class="n">In gate<br>zone</th><th class="n">Pickup</th><th class="n">Drop-off</th><th class="n">Parking</th></tr></thead>
+<tr><td>3fd4851c</td><td><bdi>مدخل كوبري الجامعة الأول</bdi></td><td class="n">18</td><td class="n">16.1</td><td class="n">15.0</td><td class="n">56.1</td><td class="n">37.0 (66 %)</td><td class="n">7.8</td><td class="n">3.9</td><td class="n">1.4</td><td class="n">4.2</td></tr>
+<tr><td>8a8d01e9</td><td><bdi>مدخل كوبري الجامعة الأول</bdi></td><td class="n">22</td><td class="n">17.0</td><td class="n">15.3</td><td class="n">55.2</td><td class="n">36.2 (66 %)</td><td class="n">7.4</td><td class="n">3.7</td><td class="n">1.4</td><td class="n">4.1</td></tr>
+<tr><td>b353a07d</td><td><bdi>مدخل كوبري الجامعة الأول</bdi></td><td class="n">21</td><td class="n">17.6</td><td class="n">15.4</td><td class="n">55.3</td><td class="n">35.8 (65 %)</td><td class="n">7.3</td><td class="n">3.7</td><td class="n">1.5</td><td class="n">4.1</td></tr>
+<tr><td>f43c4008</td><td><bdi>مدخل مواقف حجاج البر</bdi></td><td class="n">30</td><td class="n">20.4</td><td class="n">18.6</td><td class="n">54.9</td><td class="n">30.6 (56 %)</td><td class="n">5.6</td><td class="n">2.8</td><td class="n">4.2</td><td class="n">0.0</td></tr>
+<tr><td>ca9818c7</td><td><bdi>مدخل كوبري عرفات الثاني</bdi></td><td class="n">31</td><td class="n">21.7</td><td class="n">14.8</td><td class="n">42.0</td><td class="n">23.1 (55 %)</td><td class="n">5.3</td><td class="n">3.0</td><td class="n">1.0</td><td class="n">0.0</td></tr>
+<tr class=hl><td>All 57 plans</td><td><bdi></bdi></td><td class="n">2,039</td><td class="n">32.4</td><td class="n">34.4</td><td class="n">63.3</td><td class="n">25.6 (41 %)</td><td class="n">3.8</td><td class="n">2.2</td><td class="n">2.3</td><td class="n">2.2</td></tr>
+
+</table>
+<p class="note">In these five plans the pickup point is at the gate, so the pickup minutes are also part of the gate minutes. Parking 0.0 means not observed (section 5).</p>
+<ul>
+<li><b>They are slow because they queue at the gate.</b> Their buses spend 55–66 % of their time within 1.5 km of it; the average of all plans is 41 %.</li>
+<li><b>Loading is not the reason.</b> Pickup and drop-off take only 1–4 minutes each.</li>
+<li><b>Their trips are short</b> (15–19 km; the average is 34 km), so the same queue lowers their average more.</li>
+</ul>
+<p><b>The speed drops near the gates.</b> The five slowest plans use the first three gates below. Their buses drive at 9–12 km/h near the gate and at
+42–47 km/h elsewhere. The last gate has only 52 buses, and its plans are the fastest.</p>
+<table class="keep">
+<thead><tr><th>Gate</th><th class="n">Plans</th><th class="n">Buses</th><th class="n">Average speed<br>(km/h)</th><th class="n">Within 1.5 km<br>of the gate</th><th class="n">Elsewhere</th></tr></thead>
+<tr><td><bdi>مدخل مواقف حجاج البر</bdi></td><td class="n">25</td><td class="n">1,124</td><td class="n">28.9</td><td class="n">9.3</td><td class="n">45.2</td></tr>
+<tr><td><bdi>مدخل كوبري عرفات الثاني</bdi></td><td class="n">14</td><td class="n">449</td><td class="n">33.0</td><td class="n">11.7</td><td class="n">46.9</td></tr>
+<tr><td><bdi>مدخل كوبري الجامعة الأول</bdi></td><td class="n">11</td><td class="n">271</td><td class="n">26.8</td><td class="n">11.9</td><td class="n">42.2</td></tr>
+<tr><td><bdi>مدخل الترددي 3 - منى</bdi></td><td class="n">1</td><td class="n">72</td><td class="n">31.0</td><td class="n">20.6</td><td class="n">36.7</td></tr>
+<tr><td><bdi>مدخل طريق الهدا - شارع صاد</bdi></td><td class="n">5</td><td class="n">52</td><td class="n">49.1</td><td class="n">34.2</td><td class="n">52.0</td></tr>
+
+</table>
+
+<h2 class="page">7. Question 2: indexes and query performance</h2>
+<p>We measured three queries on <code>silver.position</code> (149,284 rows, 19 MB), without and with an index. Each time is the <b>median of 5 runs
+after one warm-up run</b>. The primary key and the <code>UNIQUE</code> constraint already have indexes, so we dropped them first. Everything runs in one
+transaction that is rolled back. An arrow means <i>without index → with index</i>.</p>
+<table class="keep">
+<thead><tr><th>Query</th><th>Index</th><th>Plan</th><th class="n">Time (ms)</th><th class="n">Buffers (pages)</th><th class="n">Build</th><th class="n">Size</th></tr></thead>
+<tr><td>1. Reports of one bus in one run, in time order</td><td style="white-space:nowrap">B-tree<br><code>(b_id, run_no, sim_ts)</code></td><td style="white-space:nowrap">Seq Scan<br>→ Bitmap Heap Scan</td><td class="n">7.37 → 0.13</td><td class="n">2,448 → 127</td><td class="n">80 ms</td><td class="n">5.8 MB</td></tr>
+<tr><td>2. Buses within 200 m of a gate</td><td style="white-space:nowrap">GiST<br><code>ST_Transform(geom, 32637)</code></td><td style="white-space:nowrap">Seq Scan<br>→ Bitmap Heap Scan</td><td class="n">182.8 → 25.5</td><td class="n">2,848 → 1,840</td><td class="n">397 ms</td><td class="n">6.0 MB</td></tr>
+<tr><td>3. Reports per bus above 5 km/h</td><td style="white-space:nowrap">B-tree <code>(sp)</code></td><td style="white-space:nowrap">Seq Scan<br>→ Seq Scan (not used)</td><td class="n">39.6 → 40.0</td><td class="n">2,448 → 2,448</td><td class="n">93 ms</td><td class="n">3.2 MB</td></tr>
+
+</table>
+<ul>
+<li><b>Query 1: 57 times faster.</b> The index goes straight to the rows of one bus.</li>
+<li><b>Query 2: 7 times faster.</b> It still reads many pages, because buses queue here and many reports really are within 200 m. The index must use the same expression as the query.</li>
+<li><b>Query 3: the index does not help.</b> 95.7 % of the rows have a speed above 5 km/h. To read almost the whole table, a full scan is cheaper, so PostgreSQL ignores the index.</li>
+<li><b>Every index slows down the ingester.</b> Inserting all rows took 84 ms without indexes and 1,516 ms with the three (18 times slower). They also need 15 MB of disk.</li>
+</ul>
+<p><b>Our choice:</b> keep the first two and drop the third.</p>
 
 <h2>8. Reflection</h2>
+<h3>What would change in real time, for the whole Hajj?</h3>
+<p>Ingestion already works continuously. Today the SQL steps rebuild everything, which takes about 12 seconds for this run, but the data would grow every day.
+We would process only the new records every minute, add them to the existing trajectories with MobilityDB's <code>appendInstant</code>, and partition the position tables by day.</p>
+<h3>How did we handle late data?</h3>
+<p>Late records stay in <code>raw</code> but are rejected from <code>silver</code>, because a trajectory needs its points in time order. In a real-time
+system we would wait a few minutes before closing each time window, so that a late record can still be added.</p>
+<h3>How did we handle wall-clock and simulated time?</h3>
+<p>The simulator runs 10 times faster than real time. We convert every record once, with
+<code>sim_ts = windowStart + (dt − windowStart) × speedFactor</code>. Speeds, trajectories and dwell times use simulated time. Delays
+(<code>st − dt</code>) use wall-clock time, because that is when the record really travels.</p>
+<h3>What are the limits of our work?</h3>
 <ul>
-  <li><b>Real time for the whole Hajj.</b> Ingestion already runs continuously; only the transforms are batch: they
-rebuild <code>silver</code>, <code>mob</code> and the zone visits from <code>raw</code> in about 12 seconds for this one run. Over the
-whole Hajj <code>raw</code> would keep growing, so we would run them incrementally every minute: check only the records that arrived since
-the last run (with the last report of each bus for the speed check), append the new points to each trajectory with
-MobilityDB's <code>appendInstant</code>, and partition <code>raw.position</code> and <code>silver.position</code> by day.</li>
-  <li><b>Late data.</b> We keep every late or out-of-order record in <code>raw</code> and reject it from <code>silver</code>
-  with its reason, because a held-back report would break the strictly increasing order a trajectory needs. Since the
-  transforms rebuild from <code>raw</code>, nothing is lost: in a real-time version, a late record would instead be merged
-  into the trajectory once a watermark (e.g. 5 minutes) has passed, and the bus's zone visits recomputed.</li>
-  <li><b>Wall-clock and simulated time.</b> Frames carry wall-clock times; the plans happen in simulated time, 10 times
-  faster. Each record gets the run whose <code>windowStart</code> is the latest at or before its <code>dt</code>, and
-  <code>sim_ts = windowStart + (dt − windowStart) × speedFactor</code>; every speed, trajectory and dwell uses
-  <code>sim_ts</code>. Lag checks (<code>st − dt</code>) stay in wall-clock time, where the network delay happens. A device with
-  a skewed clock makes <code>dt</code>, and so <code>sim_ts</code>, wrong; we find it by its median lag and reject its records
-  rather than guess a correction.</li>
-  <li><b>Limitations.</b> We measured one run of the whole fleet on the local simulator, not on the shared course simulator.
-Records sent while the ingester is disconnected are lost, since the feed has no replay (42 in the resilience test, 0 in
-the reported run). A tracker drop-out hides the visits made during it, and most parking visits at one parking are
-not observed (section 5). A bus with a skewed clock is rejected as a whole, so its trajectory is missing (5 buses).</li>
+<li>We measured one run on our local simulator, not on the shared course simulator.</li>
+<li>Records sent while the ingester is disconnected are lost (none in this run).</li>
+<li>Visits during a tracker drop-out cannot be seen, and neither can most visits to one parking.</li>
+<li>A bus with a skewed clock is rejected completely (5 buses).</li>
 </ul>
 
-<script type="module">
-  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-  mermaid.initialize({ startOnLoad: true, theme: "neutral", er: { useMaxWidth: true }, flowchart: { useMaxWidth: true } });
-</script>
 </body>
 </html>

@@ -78,11 +78,10 @@ docker compose run --rm -e SIM_URL=https://<shared-host> -e SIM_TOKEN=<token> -e
 
 **Database**: `postgresql://student:student@localhost:5432/transit` (psql: `docker compose run --rm ingest psql`).
 
-**PDF reports**: `docs/report.html` and `docs/dq_report.html` are printed to PDF with Edge or Chrome (the diagrams
-use Mermaid from a CDN, so the printer needs internet access):
+**PDF reports**: `docs/report.html` and `docs/dq_report.html` are printed to PDF with Edge or Chrome:
 
 ```powershell
-Start-Process -Wait "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" -ArgumentList '--headless=new', "--user-data-dir=$env:TEMP\edge-pdf", '--no-pdf-header-footer', '--virtual-time-budget=20000', "--print-to-pdf=$PWD\docs\report.pdf", "$PWD\docs\report.html"
+Start-Process -Wait "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" -ArgumentList '--headless=new', "--user-data-dir=$env:TEMP\edge-pdf", '--no-pdf-header-footer', "--print-to-pdf=$PWD\docs\report.pdf", "$PWD\docs\report.html"
 ```
 
 ## Design summary

@@ -4,86 +4,91 @@
 <meta charset="utf-8">
 <title>Hajj Fleet Pulse — data-quality report</title>
 <style>
-  @page { size: A4; margin: 9mm 12mm; }
-  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 8.3pt; line-height: 1.25; color: #1b1b1b; }
-  h1 { font-size: 14pt; margin: 0 0 2px; }
-  h2 { font-size: 10pt; margin: 6px 0 2px; border-bottom: 1.5px solid #2c5d8f; color: #1f4a75; }
-  p { margin: 2px 0 4px; }
-  table { border-collapse: collapse; margin: 3px 0 5px; font-size: 7.7pt; width: 100%; }
-  th, td { border: 1px solid #b9c4cf; padding: 1px 4px; text-align: left; vertical-align: top; }
-  th { background: #e9eff5; }
-  td.n, th.n { text-align: right; }
-  tr.hl td { background: #f3f7fb; font-weight: 600; }
-  code { font-family: Consolas, monospace; font-size: 8.2pt; background: #f2f2f2; padding: 0 2px; }
-  .sub { color: #555; margin-bottom: 5px; }
-  ul { margin: 2px 0 4px; padding-left: 16px; } li { margin: 1px 0; }
+  @page { size: A4; margin: 15mm 16mm 16mm;
+    @bottom-left  { content: "Hajj Fleet Pulse · CEN2901 Data Engineering"; font: 8pt "Segoe UI", Arial, sans-serif; color: #5c6670; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages);    font: 8pt "Segoe UI", Arial, sans-serif; color: #5c6670; } }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; line-height: 1.42; color: #191919; max-width: 178mm; margin: 0 auto; }
+  h1 { font-size: 19pt; line-height: 1.2; margin: 0 0 2px; color: #1f4a75; }
+  h2 { font-size: 13pt; margin: 17px 0 6px; padding-bottom: 2px; border-bottom: 1.5px solid #1f4a75; color: #1f4a75; break-after: avoid; }
+  h2.page { break-before: page; margin-top: 0; }
+  h3 { font-size: 10.5pt; margin: 10px 0 3px; break-after: avoid; }
+  p { margin: 4px 0 7px; orphans: 3; widows: 3; }
+  ul { margin: 3px 0 7px; padding-left: 17px; } li { margin: 2.5px 0; }
+  .sub { color: #5c6670; font-size: 9.2pt; margin: 0 0 3px; }
+  .team { font-size: 9.2pt; margin: 0 0 9px; padding-bottom: 8px; border-bottom: 1.5px solid #1f4a75; }
+  .answer { background: #eef4fa; border-radius: 5px; padding: 8px 12px; margin: 8px 0; break-inside: avoid; }
+  .answer p { margin: 0; }
+  .tiles { display: flex; gap: 8px; margin: 8px 0 4px; break-inside: avoid; }
+  .tiles div { flex: 1; border: 1px solid #c9d3dd; border-radius: 5px; padding: 6px 9px; font-size: 8.6pt; line-height: 1.3; color: #45505a; }
+  .tiles b { display: block; font-size: 14.5pt; line-height: 1.25; color: #1f4a75; }
+  table { border-collapse: collapse; width: 100%; margin: 5px 0 7px; font-size: 8.8pt; line-height: 1.32; }
+  thead { display: table-header-group; } tr { break-inside: avoid; } table.keep, figure { break-inside: avoid; }
+  th, td { border-bottom: 1px solid #d5dce3; padding: 3.5px 6px; text-align: left; vertical-align: top; }
+  th { background: #e3ecf5; color: #1f4a75; border-bottom: 1px solid #8aa4bf; vertical-align: bottom; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.hl td { background: #f4f7fa; font-weight: 600; }
+  bdi { white-space: nowrap; }
+  code { font-family: Consolas, monospace; font-size: 0.93em; background: #f1f3f5; padding: 0 2px; border-radius: 2px; }
+  figure { margin: 8px 0 8px; } figure svg { width: 100%; height: auto; display: block; font-family: "Segoe UI", Arial, sans-serif; }
+  figcaption, .note { color: #5c6670; font-size: 8.5pt; line-height: 1.35; margin: 4px 0 7px; }
+  @page { margin: 11mm 15mm 14mm; }
+  body { font-size: 9.4pt; line-height: 1.36; max-width: 180mm; }
+  h1 { font-size: 17pt; } h2 { font-size: 12pt; margin: 11px 0 4px; } table { font-size: 8.5pt; } th, td { padding: 2.6px 6px; }
 </style>
 </head>
 <body>
-<h1>Data-quality report — Hajj Fleet Pulse</h1>
-<div class="sub">Milestone 2 · Team: <b>Mahmoud Jad, Mohammed Dakhilallah Alosaimi, Basil Mohammed Ahmed Alzahrani, Osama Abdulhalim Abdulrazzaq Salaghor, Bader Mohammed Almahdawi</b> · Run of 16 Dec 2026: local simulator, course fault profile,
-whole fleet (57 plans, 2,090 buses), whole feed captured. Source: <code>sql/analytics/m2_dq_report.sql</code>, output in
-<code>docs/results/m2_dq_report.txt</code>.</div>
+
+<h1>Data-Quality Report</h1>
+<p class="sub">Hajj Fleet Pulse · Umm Al-Qura University · CEN2901 Data Engineering · Term 481 · Instructor: Dr. Thamir Qadah</p>
+<p class="team"><b>Team:</b> Mahmoud Jad, Mohammed Dakhilallah Alosaimi, Basil Mohammed Ahmed Alzahrani, Osama Abdulhalim Abdulrazzaq Salaghor, Bader Mohammed Almahdawi</p>
+
+<div class="tiles">
+<div><b>153,940</b>records checked (whole fleet, 16 Dec 2026)</div>
+<div><b>149,284</b>accepted (97 %)</div>
+<div><b>4,656</b>rejected (3 %), each with a reason</div>
+<div><b>3</b>false positives (99.9 % precision)</div>
+</div>
 
 <h2>1. How it works</h2>
-<p><code>sql/transform/20_silver.sql</code> copies <code>raw.position</code> into a staging table and runs one <code>UPDATE</code>
-per rule, in the order below; a row gets the <b>first</b> rule that catches it. Accepted rows go to
-<code>silver.position</code> (whose <code>CHECK</code> and foreign-key constraints repeat the basic rules), rejected rows to
-<code>dq.rejected_position</code> with their reason and a short detail. Nothing is deleted from <code>raw</code>, so the file can be
-re-run at any time. It ends by checking <b>raw = accepted + rejected</b>: 153,940 = 149,284 + 4,656 ✓.
-The view <code>dq.summary</code> gives the counts per rule per hour (the whole run fell in one hour).</p>
+<p><code>sql/transform/20_silver.sql</code> applies the rules one after another, in the order of the table. A record is rejected by the <b>first</b> rule that
+catches it. Good records go to <code>silver.position</code>, rejected ones to <code>dq.rejected_position</code>. Nothing is deleted from <code>raw</code>, and the file
+checks that accepted + rejected = all records. <code>dq.summary</code> counts the records per rule per hour.</p>
 
-<h2>2. Rows per rule, with an example</h2>
-<table>
-<tr><th>Rule</th><th>Detection</th><th class="n">Rows</th><th class="n">%</th><th>Example (position_id, bus: detail)</th></tr>
-<tr class="hl"><td>accepted</td><td>passed every rule</td><td class="n">149,284</td><td class="n">96.98</td><td></td></tr>
-<tr><td><code>missing_field</code></td><td><code>bId, st, dt, lt, ln</code> or <code>sp</code> NULL (values that are not numbers or do not fit the column become NULL)</td><td class="n">300</td><td class="n">0.19</td><td>948, bus 101163</td></tr>
-<tr><td><code>unknown_bus</code></td><td><code>bId</code> not in <code>GET /buses</code></td><td class="n">175</td><td class="n">0.11</td><td>966, bus 990313540</td></tr>
-<tr><td><code>zero_position</code></td><td><code>lt = 0 AND ln = 0</code></td><td class="n">160</td><td class="n">0.10</td><td>1630, bus 102772</td></tr>
-<tr><td><code>out_of_range</code></td><td>outside lat 20.5–22.5 / lon 38.5–41.5; <code>sp</code> ∉ 0–250; <code>ang</code> ∉ 0–359</td><td class="n">0</td><td class="n">0</td><td>none in this run</td></tr>
-<tr><td><code>duplicate</code> / <code>duplicate_bus_dt</code></td><td>2nd copy of the same content / of the same <code>(bId, dt)</code> (<code>row_number()</code>)</td><td class="n">1,539</td><td class="n">1.00</td><td>38, bus 100763</td></tr>
-<tr><td><code>clock_skew</code></td><td>bus's median <code>st − dt</code> in the run &gt; 30 s from the normal lag (0.5 s); all its records</td><td class="n">368</td><td class="n">0.24</td><td>202, bus 100876: clock off by −90 s</td></tr>
-<tr><td><code>no_run</code></td><td><code>dt</code> before the first <code>windowStart</code></td><td class="n">0</td><td class="n">0</td><td>none in this run</td></tr>
-<tr><td><code>late</code></td><td><code>st − dt</code> &gt; 30 s above the normal lag</td><td class="n">295</td><td class="n">0.19</td><td>25997, bus 102350: 94.8 s late</td></tr>
-<tr><td><code>out_of_order</code></td><td>&gt; 5 s above normal, or arrived after a newer report of the bus</td><td class="n">1,508</td><td class="n">0.98</td><td>614, bus 100151: 11.0 s late</td></tr>
-<tr><td><code>impossible_jump</code></td><td><code>LAG</code>/<code>LEAD</code>: detour &gt; 3 km and &gt; 150 km/h on one side (simulated time)</td><td class="n">311</td><td class="n">0.20</td><td>267, bus 100159: 334 km/h to its only neighbour</td></tr>
+<h2>2. Results per rule</h2>
+<p>The last columns compare our result with the simulator's own log of the faults it injected (<code>logs/faults.jsonl</code>).</p>
+<table class="keep">
+<thead><tr><th>Rule</th><th>A record is rejected when …</th><th class="n">Rejected</th><th class="n">Faults<br>received</th><th class="n">Faults<br>caught</th><th class="n">Recall</th></tr></thead>
+<tr><td><code>missing_field</code></td><td>a required value (<code>bId, st, dt, lt, ln, sp</code>) is missing or is not a number</td><td class="n">300</td><td class="n">295</td><td class="n">295</td><td class="n">100 %</td></tr>
+<tr><td><code>unknown_bus</code></td><td>the bus id is not in <code>GET /buses</code></td><td class="n">175</td><td class="n">174</td><td class="n">174</td><td class="n">100 %</td></tr>
+<tr><td><code>zero_position</code></td><td>latitude and longitude are both 0</td><td class="n">160</td><td class="n">158</td><td class="n">158</td><td class="n">100 %</td></tr>
+<tr><td><code>out_of_range</code></td><td>the position is outside the Makkah area, or the speed or angle is impossible</td><td class="n">0</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+<tr><td><code>duplicate</code></td><td>the same bus and device time arrived before</td><td class="n">1,539</td><td class="n">1,547</td><td class="n">1,547</td><td class="n">100 %</td></tr>
+<tr><td><code>clock_skew</code></td><td>the bus's median delay is more than 30 s away from normal (all its records)</td><td class="n">368</td><td class="n">5 buses</td><td class="n">5 buses</td><td class="n">100 %</td></tr>
+<tr><td><code>no_run</code></td><td>the device time is before the first run</td><td class="n">0</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+<tr><td><code>late</code></td><td>it arrived more than 30 s later than normal</td><td class="n">295</td><td class="n">298</td><td class="n">298</td><td class="n">100 %</td></tr>
+<tr><td><code>out_of_order</code></td><td>it arrived more than 5 s later than normal, or after a newer record of the same bus</td><td class="n">1,508</td><td class="n">1,516</td><td class="n">1,516</td><td class="n">100 %</td></tr>
+<tr><td><code>impossible_jump</code></td><td>it needs more than 150 km/h <i>and</i> makes a detour of more than 3 km</td><td class="n">311</td><td class="n">314</td><td class="n">313</td><td class="n">99.7 %</td></tr>
+<tr class="hl"><td>Total</td><td></td><td class="n">4,656</td><td></td><td></td><td></td></tr>
+
 </table>
+<p class="note">A record can have two faults but is counted under one rule, so “rejected” and “caught” differ a little. For <code>clock_skew</code>, the faults are buses
+and the rejected rows are all their records. Three injected faults never reached us, so recall counts the faults we received.</p>
 
-<h2>3. Checked against the simulator's fault log</h2>
-<p>The simulator writes every fault it injects to <code>logs/faults.jsonl</code>. The report loads it with <code>\copy</code>, keeps the
-faults of this run, and matches them to raw rows by <code>(bId, dt)</code>.</p>
-<table>
-<tr><th>Injected fault</th><th class="n">Injected</th><th class="n">Received</th><th class="n">Rejected</th><th class="n">Recall</th><th>Caught by</th></tr>
-<tr><td>null_field</td><td class="n">296</td><td class="n">295</td><td class="n">295</td><td class="n">100 %</td><td><code>missing_field</code></td></tr>
-<tr><td>unknown_bus</td><td class="n">174</td><td class="n">174</td><td class="n">174</td><td class="n">100 %</td><td><code>unknown_bus</code></td></tr>
-<tr><td>zero_island</td><td class="n">158</td><td class="n">158</td><td class="n">158</td><td class="n">100 %</td><td><code>zero_position</code></td></tr>
-<tr><td>duplicate</td><td class="n">1,547</td><td class="n">1,547</td><td class="n">1,547</td><td class="n">100 %</td><td><code>duplicate</code></td></tr>
-<tr><td>clock_skew (buses)</td><td class="n">5</td><td class="n">5</td><td class="n">5</td><td class="n">100 %</td><td><code>clock_skew</code> (368 records)</td></tr>
-<tr><td>late</td><td class="n">298</td><td class="n">298</td><td class="n">298</td><td class="n">100 %</td><td><code>late</code></td></tr>
-<tr><td>out_of_order</td><td class="n">1,516</td><td class="n">1,516</td><td class="n">1,516</td><td class="n">100 %</td><td><code>out_of_order</code></td></tr>
-<tr><td>gps_jump</td><td class="n">316</td><td class="n">314</td><td class="n">313</td><td class="n">99.7 %</td><td><code>impossible_jump</code></td></tr>
-</table>
-<p><b>Precision:</b> 4,653 of the 4,656 rejected rows (99.9 %) match an injected fault. The <b>3 false positives</b> are good points right
-next to a real GPS jump (one lies between two jumps), so the speed and detour test also hits them. Counts per rule and per fault
-differ slightly because a record can carry two faults and is counted under the first rule that catches it. Three injected faults
-(2 jumps, 1 null field) never reached <code>raw.position</code>, so recall is counted on the received ones.</p>
-
-<h2>4. Thresholds and why</h2>
+<h2>3. Why these limits</h2>
 <ul>
-<li><b>Normal lag</b> = median <code>st − dt</code> of all rows (0.5 s). <b>30 s</b> for late and clock skew, <b>5 s</b> for
-out-of-order: normal network jitter is well under a second, while the rejected records arrived 7.7–15.3 s (out-of-order) and
-60–300 s (late) later than normal, so both thresholds sit in clear gaps.</li>
-<li><b>Clock skew</b> uses the bus's <i>median</i> lag in the run (at least 3 records), so one late record does not mark a bus as skewed.</li>
-<li><b>Impossible jump</b>: a normal bus moves about 1 km between two reports (50 s simulated). A point that adds a 3 km detour and
-needs more than 150 km/h to reach is not a bus. Using the detour (not only speed on both sides) catches jumps next to a reporting
-gap, and the good point after a jump is normally not blamed (3 exceptions in this run). First and last points are checked in a second pass.</li>
+<li><b>Delay: 5 s and 30 s.</b> A normal record arrives 0.5 s after it was measured. Out-of-order records came 8–15 s later than normal, and late records 60–300 s later.
+Both limits are in the empty space between these groups.</li>
+<li><b>Skewed clock: the median.</b> One late record must not mark a whole bus, so we use the bus's median delay over the run.</li>
+<li><b>GPS jump: 150 km/h and 3 km.</b> Between two accepted reports, 99.9 % of the speeds are below 80 km/h: about 1 km in 50 seconds. A jump goes far away and comes back, so we
+need both signs: an impossible speed and a detour of more than 3 km. Speeds use simulated time.</li>
 </ul>
 
-<h2>5. How far to trust these numbers</h2>
-<p>We improved the jump rule once, after seeing 3 missed jumps in an earlier run of one company, so a score on that run would not be
-independent. We therefore ran the final rules, unchanged, on another company with other random seeds (15,976 records):
-<b>all 8 fault types 100 % caught, no false positives</b> (<code>docs/results/independent_dq_check.txt</code>). The whole-fleet run above came
-after it, also with unchanged rules. We did not tune the rule again for its 3 false positives and 1 missed jump.</p>
+<h2>4. Can we trust the result?</h2>
+<ul>
+<li><b>The mistakes are few.</b> The 3 false positives are good points next to a real jump. One jump of 314 was missed.</li>
+<li><b>We tested on new data.</b> We had improved the jump rule once on an earlier run. So we ran the final rules, unchanged, on another company with other random seeds
+(15,976 records): all 8 fault types were caught completely, with no false positives.</li>
+</ul>
 
 </body>
 </html>

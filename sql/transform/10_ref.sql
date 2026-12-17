@@ -89,6 +89,9 @@ INSERT INTO ref.bus_plan (b_id, plan_id, bus_index)
 SELECT b_id, (payload->>'planId')::uuid, split_part(payload->>'busId', ':', 2)::smallint
 FROM raw.bus_api;
 
+-- Fresh statistics: without them the planner picks a slow plan for the zone events (31) on a new database.
+ANALYZE ref.zone, ref.plan_zone, ref.bus_plan;
+
 -- ---------- check: nothing lost on the way ------------------------------------------------
 SELECT (SELECT count(*) FROM raw.plan_csv)  AS plans_in_csv,  (SELECT count(*) FROM ref.plan)      AS plans,
        (SELECT count(*) FROM raw.bus_csv)   AS buses_in_csv,  (SELECT count(*) FROM ref.bus)       AS buses,

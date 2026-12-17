@@ -68,9 +68,11 @@ WITH per_plan AS (
            round(avg(t.pickup_min)::numeric, 1)                                    AS pickup_min,
            round(avg(t.gate_min)::numeric, 1)                                      AS gate_zone_min,
            round(avg(t.dropoff_min)::numeric, 1)                                   AS dropoff_min,
-           rank() OVER (PARTITION BY s.run_no ORDER BY s.avg_kmh)                  AS slowest_rank
+           -- ranked by the unrounded average, so that two plans do not tie only because of rounding
+           rank() OVER (PARTITION BY s.run_no ORDER BY avg(b.avg_kmh))             AS slowest_rank
     FROM dw.plan_speed s
-    JOIN dw.bus_time t ON t.plan_id = s.plan_id AND t.run_no = s.run_no
+    JOIN dw.bus_time t  ON t.plan_id = s.plan_id AND t.run_no = s.run_no
+    JOIN dw.bus_speed b ON b.b_id = t.b_id AND b.run_no = t.run_no
     GROUP BY s.run_no, s.plan_id, s.entrance, s.buses, s.avg_kmh, s.avg_km
 )
 SELECT slowest_rank::text AS plan_rank, left(plan_id::text, 8) AS plan, entrance, buses, avg_kmh, avg_km,

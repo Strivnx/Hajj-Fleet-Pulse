@@ -11,11 +11,19 @@ CEN2901 Data Engineering team project. The pipeline answers the operations room'
 - Osama Abdulhalim Abdulrazzaq Salaghor
 - Bader Mohammed Almahdawi
 
-```
- simulator                 Python ingester           PostgreSQL 17 + PostGIS + MobilityDB
- /ws/positions ─frames──►  ingest/ingester.py  ─COPY─►  raw ──► silver ──► mob ──────► dw
- /status, /buses ────────► (1 s micro-batches)          │        └─► dq   trajectories   analytics
-                                                        └ load_audit, sim_status        views
+```mermaid
+flowchart LR
+  SIM["Simulator"] -->|"positions, /status"| ING["ingester.py"]
+  SIM -->|"/buses"| LR["load_reference.py"]
+  CSV["plans.csv, buses.csv"] --> LR
+  ING --> RAW["raw"]
+  LR --> STG["raw staging"]
+  RAW --> SIL["silver<br/>clean positions"]
+  RAW --> DQ["dq<br/>rejected positions"]
+  STG --> REF["ref<br/>plans, buses, zones"]
+  SIL --> MOB["mob<br/>trajectories, zone visits"]
+  REF --> MOB
+  MOB --> DW["dw<br/>speed views"]
 ```
 
 **Verified run** (local simulator, whole fleet of 2,090 buses, course fault profile): 153,940 records received =

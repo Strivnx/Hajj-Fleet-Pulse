@@ -1,9 +1,21 @@
 # ER diagram
 
-Drawn from the DDL in `sql/ddl/`. Rendered versions: `er_diagram.png` (and in `report.pdf`).
-GitHub also renders the Mermaid source below.
+All tables that are linked by keys, with every column, drawn from the DDL in `sql/ddl/`
+(also in the appendix of `report.pdf`).
+
+![Full ER diagram](er_diagram.png)
+
+A bar means "one", a circle means "can be zero", and a fork means "many". `PK FK` on one column means that it is
+the primary key (or a part of it) and also points to another table.
+
+The same diagram as Mermaid text, with the allowed values of the columns, is below. GitHub shows only a part of a
+large Mermaid diagram at a time: open a section and use the arrows to move. Mermaid names cannot contain a dot, so
+`raw.position` is written `raw_position`.
 
 ## Reference model, schema `ref` (3NF) — `sql/ddl/02_ref.sql`
+
+<details>
+<summary>Mermaid diagram</summary>
 
 ```mermaid
 erDiagram
@@ -87,9 +99,14 @@ erDiagram
     }
 ```
 
+</details>
+
 ## Pipeline tables — `sql/ddl/01_raw.sql`, `03_silver_dq.sql`, `04_mob.sql`
 
 The raw tables have no foreign keys on purpose: they must accept every record as received.
+
+<details>
+<summary>Mermaid diagram</summary>
 
 ```mermaid
 erDiagram
@@ -160,6 +177,8 @@ erDiagram
         integer zone_id PK
     }
 ```
+
+</details>
 
 Not drawn, because they have no foreign keys: `raw.load_audit` (one row per micro-batch; `raw.position.batch_id`
 holds its `batch_id`), `raw.sim_status` (one row per `/status` poll, the source of `silver.run`), and

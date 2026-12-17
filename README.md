@@ -43,7 +43,7 @@ The report is [docs/report.pdf](docs/report.pdf), the one-page data-quality repo
 | `sql/ddl/` | `01_raw.sql`, `02_ref.sql` (3NF model), `03_silver_dq.sql` (incl. the view `dq.summary`), `04_mob.sql` |
 | `sql/transform/` | `10_ref.sql` (raw → ref), `20_silver.sql` (raw → silver / dq: all data-quality rules, run and simulated time), `30_trajectories.sql`, `31_zone_events.sql` |
 | `sql/analytics/` | `m1_ingestion_report.sql`, `m2_dq_report.sql`, `q1_bus_speed.sql` (question 1), `q2_index_performance.sql` (question 2) |
-| `docs/` | `report.pdf` / `.html`, `dq_report.pdf` / `.html`, `er_diagram.md` / `.png`, `results/` (the output of every SQL file of the verified run) |
+| `docs/` | `report.pdf` / `.html`, `dq_report.pdf` / `.html`, `er_diagram.md` / `.png`, `results/` (the output of the verified run, an outage test of the ingester, and a check of the data-quality rules on another company) |
 | `run_pipeline.sh` | Every step below, in order |
 | `simulator/`, `data/`, `tools/peek.py` | Given with the project (unchanged) |
 
@@ -66,8 +66,8 @@ ingester is listening. The output of every SQL file goes to `docs/results/`.
 
 ### Step by step
 
-Run each command as `docker compose run --rm ingest <command>`. Each SQL file is one transaction
-(`-1`) and stops at the first error.
+Run each command as `docker compose run --rm ingest <command>`. Every SQL file stops at
+the first error. The transforms (steps 3, 5 and 6) also run as one transaction (`-1`): completely or not at all.
 
 | # | Step | Command |
 |---|---|---|
@@ -77,7 +77,7 @@ Run each command as `docker compose run --rm ingest <command>`. Each SQL file is
 | 4 | Ingestion: runs unattended and stops by itself after the feed ends | `python ingest/ingester.py` |
 | 4b | (local simulator only) start a run of the whole fleet: in a second terminal open `docker compose run --rm ingest bash`, then | `curl -X POST $SIM_URL/simulator/start -H 'content-type: application/json' -d '{"filter":{}}'` |
 | 5 | Data quality: raw → `silver.position` / `dq.rejected_position` | `psql -v ON_ERROR_STOP=1 -1 -f sql/transform/20_silver.sql` |
-| 6 | Trajectories and zone events | `psql ... -f sql/transform/30_trajectories.sql`, then `31_zone_events.sql` |
+| 6 | Trajectories and zone events | `psql -v ON_ERROR_STOP=1 -1 -f sql/transform/30_trajectories.sql` (then `31_zone_events`) |
 | 7 | Reports and analytics | `psql -v ON_ERROR_STOP=1 -f sql/analytics/<file>.sql` for `m1_ingestion_report`, `m2_dq_report`, `q1_bus_speed`, `q2_index_performance` |
 
 The transforms rebuild their tables from the layer below, so they can be re-run at any time, in the order 10 → 20 →

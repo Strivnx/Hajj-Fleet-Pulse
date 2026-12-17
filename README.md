@@ -27,7 +27,7 @@ The report is [docs/report.pdf](docs/report.pdf), the one-page data-quality repo
 | `sql/ddl/` | `01_raw.sql`, `02_ref.sql` (3NF model), `03_silver_dq.sql` (incl. the view `dq.summary`), `04_mob.sql` |
 | `sql/transform/` | `10_ref.sql` (raw → ref), `20_silver.sql` (raw → silver / dq: all data-quality rules, run and simulated time), `30_trajectories.sql`, `31_zone_events.sql` |
 | `sql/analytics/` | `m1_ingestion_report.sql`, `m2_dq_report.sql`, `q1_bus_speed.sql` (question 1), `q2_index_performance.sql` (question 2) |
-| `docs/` | `report.pdf` / `.html`, `dq_report.pdf` / `.html`, `er_diagram.md` / `.png`, `demo_script.md`, `results/` (the output of every SQL file of the verified run) |
+| `docs/` | `report.pdf` / `.html`, `dq_report.pdf` / `.html`, `er_diagram.md` / `.png`, `results/` (the output of every SQL file of the verified run) |
 | `run_pipeline.sh` | Every step below, in order |
 | `simulator/`, `data/`, `tools/peek.py` | Given with the project (unchanged) |
 

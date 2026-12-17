@@ -20,6 +20,6 @@ The raw tables have no foreign keys on purpose: they must accept every record as
 
 ![Pipeline tables](er_pipeline.png)
 
-Not drawn, because they have no foreign keys: `raw.load_audit` (one row per micro-batch; `raw.position.batch_id`
+Not drawn, because no foreign key links them to another table: `raw.load_audit` (one row per micro-batch; `raw.position.batch_id`
 holds its `batch_id`), `raw.sim_status` (one row per `/status` poll, the source of `silver.run`), and
 `raw.plan_csv`, `raw.bus_csv`, `raw.bus_api` (staging tables of the reference data).

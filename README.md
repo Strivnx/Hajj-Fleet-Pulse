@@ -3,6 +3,14 @@
 CEN2901 Data Engineering team project. The pipeline answers the operations room's question
 **"are the buses following their approved plans?"** The full specification is in [ASSIGNMENT.md](ASSIGNMENT.md).
 
+**Team**
+
+- Mahmoud Jad (GitHub: [Strivnx](https://github.com/Strivnx))
+- Mohammed Dakhilallah Alosaimi
+- Basil Mohammed Ahmed Alzahrani
+- Osama Abdulhalim Abdulrazzaq Salaghor
+- Bader Mohammed Almahdawi
+
 ```
  simulator                 Python ingester           PostgreSQL 17 + PostGIS + MobilityDB
  /ws/positions ─frames──►  ingest/ingester.py  ─COPY─►  raw ──► silver ──► mob ──────► dw
